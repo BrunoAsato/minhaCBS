@@ -224,6 +224,19 @@ export async function listEmpresasSemDono(): Promise<EmpresaOrfa[]> {
 }
 
 /** Resumo para dashboard admin */
+export async function adminResetUserPassword(userId: string, password: string) {
+  const { assertUuid } = await import("../validation.js");
+  assertUuid(userId, "Utilizador");
+  validateAccountPassword(password);
+  const user = await findUserById(userId);
+  if (!user) throw new HttpError(404, "Utilizador não encontrado.");
+  const passwordHash = await hashPassword(password);
+  await query(`UPDATE app_user SET password_hash = $2 WHERE id = $1`, [
+    userId,
+    passwordHash,
+  ]);
+}
+
 export async function adminLinkOrphanEmpresa(userId: string, empresaId: string) {
   const { assertUuid } = await import("../validation.js");
   assertUuid(userId, "Utilizador");

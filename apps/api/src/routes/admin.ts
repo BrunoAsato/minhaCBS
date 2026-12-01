@@ -1,12 +1,19 @@
 import type { FastifyInstance } from "fastify";
+import { config } from "../config.js";
 import { requirePlatformAdmin } from "../plugins/auth.js";
 import { auditAuthEvent } from "../services/auth-audit.js";
 import {
+  getClienteDetalhe,
+  listAuditoria,
+  listEmpresasPlatform,
+  platformStatsExtended,
+} from "../services/admin-platform.js";
+import {
   adminLinkOrphanEmpresa,
+  adminResetUserPassword,
   createUser,
   listClientesPlatform,
   listEmpresasSemDono,
-  platformStats,
 } from "../services/users.js";
 import { assertUuid } from "../validation.js";
 
@@ -24,13 +31,33 @@ export function registerAdminRoutes(app: FastifyInstance) {
     async (admin) => {
       admin.addHook("preHandler", requirePlatformAdmin);
 
-      admin.get("/resumo", async () => platformStats());
+      admin.get("/resumo", async () => platformStatsExtended());
+
+      admin.get("/sistema", async () => ({
+        registrationOpen: config.registrationOpen,
+        rfAutoCredentials: config.rfAutoCredentials,
+        cookieSecure: config.cookieSecure,
+        publicUrl: config.publicUrl,
+      }));
+
+      admin.get("/auditoria", async (req) => {
+        const q = req.query as { limit?: string };
+        const limit = q.limit ? Number(q.limit) : 80;
+        return listAuditoria(Number.isFinite(limit) ? limit : 80);
+      });
+
+      admin.get("/empresas", async () => listEmpresasPlatform());
 
       admin.get("/clientes", async () => {
         const clientes = await listClientesPlatform();
         const orfas = await listEmpresasSemDono();
         return { clientes, empresasSemDono: orfas };
       });
+
+      admin.get<{ Params: { userId: string } }>(
+        "/clientes/:userId",
+        async (req) => getClienteDetalhe(assertUuid(req.params.userId, "Utilizador"))
+      );
 
       admin.post("/clientes", adminWriteLimit, async (req) => {
         const body = req.body as { email: string; password: string };
@@ -48,6 +75,21 @@ export function registerAdminRoutes(app: FastifyInstance) {
           isPlatformAdmin: user.isPlatformAdmin,
         };
       });
+
+      admin.put<{ Params: { userId: string } }>(
+        "/clientes/:userId/senha",
+        adminWriteLimit,
+        async (req) => {
+          const userId = assertUuid(req.params.userId, "Utilizador");
+          const body = req.body as { password: string };
+          await adminResetUserPassword(userId, body.password ?? "");
+          await auditAuthEvent("admin_password_reset", {
+            adminId: req.sessionUser!.id,
+            userId,
+          });
+          return { ok: true };
+        }
+      );
 
       admin.post<{ Params: { empresaId: string } }>(
         "/empresas/:empresaId/vincular",

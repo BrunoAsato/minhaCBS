@@ -106,8 +106,43 @@ export const api = {
       totalUsers: number;
       totalEmpresas: number;
       empresasSemDono: number;
+      consultas24h: number;
+      novosUsuarios7d: number;
+      novasEmpresas7d: number;
     }>("/api/admin/resumo"),
+  adminSistema: () =>
+    request<{
+      registrationOpen: boolean;
+      rfAutoCredentials: boolean;
+      cookieSecure: boolean;
+      publicUrl: string;
+    }>("/api/admin/sistema"),
+  adminAuditoria: (limit = 80) =>
+    request<
+      Array<{
+        actor: string;
+        acao: string;
+        metadata: Record<string, unknown> | null;
+        createdAt: string;
+      }>
+    >(`/api/admin/auditoria?limit=${limit}`),
+  adminEmpresas: () =>
+    request<
+      Array<{
+        id: string;
+        razaoSocial: string;
+        cnpjBase: string;
+        createdAt: string;
+        ownerEmail: string | null;
+        ownerId: string | null;
+      }>
+    >("/api/admin/empresas"),
   adminClientes: () => request<AdminClientesResponse>("/api/admin/clientes"),
+  adminResetSenha: (userId: string, password: string) =>
+    request<{ ok: boolean }>(`/api/admin/clientes/${userId}/senha`, {
+      method: "PUT",
+      body: JSON.stringify({ password }),
+    }),
   adminCriarCliente: (email: string, password: string) =>
     request<AuthUser>("/api/admin/clientes", {
       method: "POST",
