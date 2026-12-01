@@ -7,11 +7,11 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants = {
   primary:
-    "bg-gradient-to-b from-brand-500 to-brand-700 hover:from-brand-400 hover:to-brand-600 text-white shadow-lg shadow-brand-900/40",
+    "bg-gradient-to-b from-brand-400 to-brand-700 text-ink shadow-[0_10px_24px_-10px_rgb(26_155_136_/_0.7)] hover:from-brand-300 hover:to-brand-600",
   secondary:
-    "bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600",
-  ghost: "hover:bg-slate-800 text-slate-300",
-  danger: "bg-red-600 hover:bg-red-700 text-white",
+    "border border-line bg-panel/80 text-fg hover:border-brand-700/50 hover:bg-panel",
+  ghost: "text-muted hover:bg-panel hover:text-fg",
+  danger: "bg-red-700 text-white hover:bg-red-600",
 };
 
 export function Button({
@@ -23,7 +23,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:opacity-50 ${variants[variant]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold tracking-tight transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400 disabled:opacity-50 ${variants[variant]} ${className}`}
       {...props}
     >
       {children}

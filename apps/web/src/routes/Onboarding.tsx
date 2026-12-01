@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Alert, Button, Card, Field, Input, Spinner, Stepper } from "@minhacbs/ui";
+import { Alert, Button, Card, Field, Input, PageHeader, Spinner, Stepper } from "@minhacbs/ui";
 import { api } from "../lib/api";
 import { useEmpresa } from "../context/EmpresaContext";
 import { maskCnpj14, maskCnpjBase, onlyDigits } from "../lib/format";
@@ -52,15 +52,11 @@ export function Onboarding() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-8 px-4 py-10">
-      <header className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">
-          Onboarding
-        </p>
-        <h1 className="text-3xl font-bold tracking-tight">Conectar à Apuração CBS</h1>
-        <p className="text-sm text-slate-400">
-          Três passos — dados da empresa, credenciais da API e confirmação.
-        </p>
-      </header>
+      <PageHeader
+        eyebrow="Onboarding"
+        title="Conectar à Apuração CBS"
+        description="Três passos — dados da empresa, credenciais da API e confirmação."
+      />
 
       <Stepper steps={STEPS} current={step} />
 
@@ -129,13 +125,13 @@ export function Onboarding() {
           >
             Abrir portal da Receita Federal ↗
           </Button>
-          <ol className="mb-5 list-decimal space-y-2 pl-5 text-sm text-slate-400">
+          <ol className="mb-5 list-decimal space-y-2 pl-5 text-sm text-muted">
             <li>Entre com certificado digital no portal.</li>
             <li>Localize <em>Gerar Credencial de Acesso para API</em>.</li>
-            <li>Cole <code className="text-slate-200">client_id</code> e{" "}
-              <code className="text-slate-200">client_secret</code> abaixo.</li>
+            <li>Cole               <code className="text-fg">client_id</code> e{" "}
+              <code className="text-fg">client_secret</code> abaixo.</li>
           </ol>
-          <p className="mb-4 text-xs text-slate-500">
+          <p className="mb-4 text-xs text-muted">
             O <strong>client_secret</strong> é criptografado no banco (AES-256-GCM); apenas a API
             usa o valor em memória nas consultas à RF.
           </p>
@@ -218,9 +214,9 @@ function Stat({
   mono?: boolean;
 }) {
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2">
-      <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className={`mt-0.5 font-medium text-slate-100 ${mono ? "font-mono text-xs" : ""}`}>
+    <div className="rounded-xl border border-line bg-ink/50 px-3 py-2">
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className={`mt-0.5 font-medium text-fg ${mono ? "font-mono text-xs" : ""}`}>
         {value}
       </dd>
     </div>

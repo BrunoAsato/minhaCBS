@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Card, Spinner, Alert } from "@minhacbs/ui";
+import { Alert, Button, Card, PageHeader, Spinner } from "@minhacbs/ui";
 import { QUOTA_LIMIT_PER_DAY } from "@minhacbs/cbs-client";
 import { api } from "../lib/api";
 import { ApuracaoTable } from "./ApuracaoTable";
@@ -54,24 +54,18 @@ export function ConsultaPanel({
 
   return (
     <section className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">
-            Consulta
-          </p>
-          <h1 className="text-3xl font-bold tracking-tight">{titulo}</h1>
-          <p className="mt-1 max-w-xl text-sm text-slate-400">
-            Dados oficiais da Receita Federal. O processamento pode levar alguns minutos;
-            a resposta aparece abaixo quando concluída.
-          </p>
-        </div>
+      <PageHeader
+        eyebrow="Consulta"
+        title={titulo}
+        description="Dados oficiais da Receita Federal. O processamento pode levar alguns minutos; a resposta aparece abaixo quando concluída."
+      >
         <Card className="min-w-[180px]">
-          <p className="text-xs text-slate-500">Cota hoje</p>
-          <p className="text-3xl font-bold tabular-nums">
+          <p className="text-xs text-muted">Cota hoje</p>
+          <p className="font-mono text-3xl font-semibold tabular-nums text-gold-400">
             {quota === null ? "—" : `${quota}/${QUOTA_LIMIT_PER_DAY}`}
           </p>
         </Card>
-      </div>
+      </PageHeader>
 
       <Card>
         <div className="flex flex-wrap items-center gap-3">
@@ -86,7 +80,7 @@ export function ConsultaPanel({
             )}
           </Button>
           {tiquete && (
-            <span className="text-xs font-mono text-slate-500" title="Tíquete RF">
+            <span className="font-mono text-xs text-muted" title="Tíquete RF">
               {tiquete}
             </span>
           )}
@@ -104,7 +98,7 @@ export function ConsultaPanel({
           </div>
         )}
         {loading && (
-          <p className="mt-3 text-sm text-slate-400">
+          <p className="mt-3 text-sm text-muted">
             Aguarde — enviamos a solicitação e aguardamos a Receita Federal (até ~4h em filas
             extremas).
           </p>
@@ -115,8 +109,8 @@ export function ConsultaPanel({
         <ApuracaoTable data={data} modo={modoTabela} />
       ) : !loading ? (
         <Card subtitle="Sem dados na tela">
-          <p className="text-sm text-slate-400">
-            Use <strong className="text-slate-200">Atualizar apuração</strong> para carregar o
+          <p className="text-sm text-muted">
+            Use <strong className="text-fg">Atualizar apuração</strong> para carregar o
             retorno mais recente. Consultas anteriores ficam em Solicitações.
           </p>
         </Card>

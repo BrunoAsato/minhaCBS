@@ -19,10 +19,10 @@ export function Stepper({
               <span
                 className={`flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold transition ${
                   done
-                    ? "bg-emerald-600 text-white"
+                    ? "bg-gold-500 text-ink"
                     : active
                       ? "bg-brand-600 text-white ring-4 ring-brand-500/25"
-                      : "border border-slate-700 bg-slate-900 text-slate-500"
+                      : "border border-line bg-ink-2 text-muted"
                 }`}
                 aria-current={active ? "step" : undefined}
               >
@@ -31,14 +31,14 @@ export function Stepper({
               {index < steps.length - 1 && (
                 <span
                   className={`hidden h-px flex-1 sm:block ${
-                    done ? "bg-emerald-600/50" : "bg-slate-800"
+                    done ? "bg-gold-500/50" : "bg-line"
                   }`}
                 />
               )}
               <div className="min-w-0 sm:hidden">
                 <p
                   className={`truncate text-sm font-medium ${
-                    active ? "text-white" : "text-slate-500"
+                    active ? "text-fg" : "text-muted"
                   }`}
                 >
                   {step.title}
@@ -47,7 +47,7 @@ export function Stepper({
             </div>
             <p
               className={`hidden truncate text-xs sm:block ${
-                active ? "font-medium text-slate-200" : "text-slate-500"
+                active ? "font-medium text-fg" : "text-muted"
               }`}
             >
               {step.title}

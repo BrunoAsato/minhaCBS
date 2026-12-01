@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Card } from "@minhacbs/ui";
+import { Button, Card, PageHeader } from "@minhacbs/ui";
 import { useEmpresa } from "../context/EmpresaContext";
 import { RequireEmpresa } from "../components/RequireEmpresa";
 import { api } from "../lib/api";
@@ -49,13 +49,17 @@ export function Darf() {
     <RequireEmpresa>
       {empresaAtiva && (
     <div className="mx-auto max-w-xl space-y-6">
-      <h1 className="text-2xl font-bold">Gerar DARF</h1>
+      <PageHeader
+        eyebrow="Pagamento"
+        title="Gerar DARF"
+        description="Emissão síncrona PCONT ou RAD para o período informado."
+      />
       <Card title="Pagamento CBS" subtitle="API síncrona PCONT / RAD">
         <div className="space-y-3">
           <label className="block text-sm">
             Modo
             <select
-              className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2"
+              className="control mt-1"
               value={modo}
               onChange={(e) => setModo(e.target.value as "pcont" | "rad")}
             >
@@ -66,7 +70,7 @@ export function Darf() {
           <label className="block text-sm">
             Período (mm/aaaa)
             <input
-              className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2"
+              className="control mt-1 tabular-nums"
               value={pa}
               onChange={(e) => setPa(e.target.value)}
             />
@@ -74,7 +78,7 @@ export function Darf() {
           <label className="block text-sm">
             Opção
             <select
-              className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2"
+              className="control mt-1"
               value={opcao}
               onChange={(e) =>
                 setOpcao(e.target.value as "PAGAMENTO_TOTAL" | "PAGAMENTO_PARCIAL")
@@ -88,7 +92,7 @@ export function Darf() {
             <label className="block text-sm">
               Valor parcial
               <input
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 tabular-nums"
+                className="control mt-1 tabular-nums"
                 value={parcial}
                 onChange={(e) => setParcial(e.target.value)}
               />
@@ -111,7 +115,7 @@ export function Darf() {
           {darf && (
             <div className="space-y-2 text-sm">
               <p>
-                <span className="text-slate-500">PIX:</span> {darf.chavePIX}
+                <span className="text-muted">PIX:</span> {darf.chavePIX}
               </p>
               <p className="break-all font-mono text-xs">{darf.codigoBarras}</p>
               {darf.linkDarfPDF && (

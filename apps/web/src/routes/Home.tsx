@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Button, Card, Spinner, Alert } from "@minhacbs/ui";
+import { Alert, Button, Card, PageHeader, Spinner } from "@minhacbs/ui";
 import { useEmpresa } from "../context/EmpresaContext";
 import { api } from "../lib/api";
 import { labelTipoApi, maskCnpjBase } from "../lib/format";
@@ -62,18 +62,11 @@ export function Home() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">
-            Painel
-          </p>
-          <h1 className="text-3xl font-bold tracking-tight">
-            {empresaAtiva.razaoSocial}
-          </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            CNPJ base {maskCnpjBase(empresaAtiva.cnpjBase)} · Apuração Assistida CBS
-          </p>
-        </div>
+      <PageHeader
+        eyebrow="Painel"
+        title={empresaAtiva.razaoSocial}
+        description={`CNPJ base ${maskCnpjBase(empresaAtiva.cnpjBase)} · Apuração Assistida CBS`}
+      >
         <Button onClick={atualizarTudo} disabled={syncing}>
           {syncing ? (
             <span className="inline-flex items-center gap-2">
@@ -83,10 +76,10 @@ export function Home() {
             "Atualizar créditos e débitos"
           )}
         </Button>
-      </header>
+      </PageHeader>
 
       {loading ? (
-        <div className="flex items-center gap-2 text-slate-400">
+        <div className="flex items-center gap-2 text-muted">
           <Spinner className="size-5" />
           <span className="text-sm">Carregando cotas…</span>
         </div>
@@ -94,13 +87,19 @@ export function Home() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {quotas.map((q) => (
             <Card key={q.tipoApi} title={labelTipoApi(q.tipoApi)}>
-              <p className="text-4xl font-bold tabular-nums text-white">{q.restante}</p>
-              <p className="text-xs text-slate-500">
-                de 4 consultas restantes hoje
+              <p className="font-mono text-4xl font-semibold tabular-nums text-gold-400">
+                {q.restante}
               </p>
+              <p className="mt-1 text-xs text-muted">de 4 consultas restantes hoje</p>
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-ink">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-brand-500 to-gold-500"
+                  style={{ width: `${Math.max(0, Math.min(100, (q.restante / 4) * 100))}%` }}
+                />
+              </div>
               <Link
                 to={`/${q.tipoApi}`}
-                className="mt-3 inline-block text-xs font-medium text-brand-400 hover:underline"
+                className="mt-3 inline-block text-xs font-semibold text-brand-400 hover:text-gold-400"
               >
                 Abrir módulo →
               </Link>
@@ -126,7 +125,7 @@ export function Home() {
           <QuickLinks />
         </Card>
         <Card title="Janela de 8 dias" subtitle="Regra oficial Apuração CBS">
-          <p className="text-sm leading-relaxed text-slate-300">
+          <p className="text-sm leading-relaxed text-fg/80">
             Cada consulta retorna alterações dos últimos 8 dias desde a última solicitação
             concluída (últimos 3 meses). Planeje até 4 consultas por API por dia.
           </p>
@@ -144,15 +143,15 @@ function QuickLinks() {
     { to: "/darf", label: "DARF", desc: "PCONT e RAD" },
   ];
   return (
-    <ul className="divide-y divide-slate-800">
+    <ul className="divide-y divide-line">
       {items.map((i) => (
         <li key={i.to}>
           <Link
-            className="flex flex-col gap-0.5 py-3 transition hover:text-brand-300"
+            className="flex flex-col gap-0.5 py-3 transition hover:text-gold-400"
             to={i.to}
           >
             <span className="font-medium text-brand-400">{i.label}</span>
-            <span className="text-xs text-slate-500">{i.desc}</span>
+            <span className="text-xs text-muted">{i.desc}</span>
           </Link>
         </li>
       ))}

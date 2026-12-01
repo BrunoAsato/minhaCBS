@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 
 const tones = {
-  info: "border-sky-500/30 bg-sky-500/10 text-sky-100",
-  warn: "border-amber-500/30 bg-amber-500/10 text-amber-100",
+  info: "border-brand-500/30 bg-brand-500/10 text-brand-50",
+  warn: "border-gold-500/35 bg-gold-600/10 text-gold-300",
   error: "border-red-500/30 bg-red-500/10 text-red-100",
-  success: "border-emerald-500/30 bg-emerald-500/10 text-emerald-100",
+  success: "border-brand-400/30 bg-brand-500/10 text-brand-100",
 };
 
 export function Alert({
@@ -21,8 +21,8 @@ export function Alert({
       role="alert"
       className={`rounded-xl border px-4 py-3 text-sm ${tones[tone]}`}
     >
-      {title && <p className="mb-1 font-semibold">{title}</p>}
-      <div className="text-slate-200/90 [&_code]:rounded bg-black/20 px-1">
+      {title && <p className="mb-1 font-semibold tracking-tight">{title}</p>}
+      <div className="text-fg/85 [&_code]:rounded [&_code]:bg-ink/40 [&_code]:px-1 [&_code]:font-mono [&_code]:text-xs">
         {children}
       </div>
     </div>

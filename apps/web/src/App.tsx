@@ -21,7 +21,7 @@ function RootRedirect() {
   if (loading) {
     return (
       <form
-        className="flex min-h-[40vh] items-center justify-center gap-2 text-slate-400"
+        className="flex min-h-[40vh] items-center justify-center gap-2 text-muted"
         aria-busy
         onSubmit={(e) => e.preventDefault()}
       >

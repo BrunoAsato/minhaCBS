@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Button, Card, Field, Input } from "@minhacbs/ui";
+import { Alert, Button, Card, Field, Input, PageHeader } from "@minhacbs/ui";
 import { useEmpresa } from "../context/EmpresaContext";
 import { api } from "../lib/api";
 import { extrairChavesApuracao } from "@minhacbs/cbs-client";
@@ -49,12 +49,11 @@ export function Config() {
     <RequireEmpresa>
       {empresaAtiva && (
         <div className="mx-auto max-w-2xl space-y-6">
-          <header>
-            <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">
-              Administração
-            </p>
-            <h1 className="text-3xl font-bold">Configurações</h1>
-          </header>
+          <PageHeader
+            eyebrow="Administração"
+            title="Configurações"
+            description="Credenciais da Receita Integra e ferramentas da empresa ativa."
+          />
 
           <Card title="Credenciais Receita Integra">
             <Alert tone="info" title="Certificado digital">
@@ -102,7 +101,7 @@ export function Config() {
               Executar diff
             </Button>
             {diffMsg && (
-              <p className="mt-2 text-sm text-slate-400">{diffMsg}</p>
+              <p className="mt-2 text-sm text-muted">{diffMsg}</p>
             )}
           </Card>
         </div>

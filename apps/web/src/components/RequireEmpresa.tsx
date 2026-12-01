@@ -20,7 +20,7 @@ export function RequireEmpresa({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-auto flex max-w-md justify-center py-16">
       <Card title={title}>
-        <p className="mb-4 text-sm text-slate-400">{text}</p>
+        <p className="mb-4 text-sm text-muted">{text}</p>
         <Link to="/onboarding">
           <Button>Ir para configuração</Button>
         </Link>

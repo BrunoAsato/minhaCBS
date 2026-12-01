@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Badge, Card } from "@minhacbs/ui";
+import { Badge, Card, PageHeader } from "@minhacbs/ui";
 import { useEmpresa } from "../context/EmpresaContext";
 import { RequireEmpresa } from "../components/RequireEmpresa";
 import { api } from "../lib/api";
@@ -26,11 +26,15 @@ export function Solicitacoes() {
     <RequireEmpresa>
       {empresaAtiva && (
     <div className="mx-auto max-w-5xl space-y-6">
-      <h1 className="text-3xl font-bold">Solicitações</h1>
+      <PageHeader
+        eyebrow="Histórico"
+        title="Solicitações"
+        description="Acompanhe tíquetes, status e tempo estimado de processamento."
+      />
       <Card subtitle="Até 240 min de processamento · arquivo disponível 48h">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-slate-400">
+            <thead className="text-muted">
               <tr>
                 <th className="px-2 py-2">API</th>
                 <th className="px-2 py-2">Status</th>
@@ -41,7 +45,7 @@ export function Solicitacoes() {
             </thead>
             <tbody>
               {items.map((s) => (
-                <tr key={s.id} className="border-t border-slate-800">
+                <tr key={s.id} className="border-t border-line">
                   <td className="px-2 py-2">{s.tipoApi}</td>
                   <td className="px-2 py-2">
                     <Badge tone={statusTone[s.status] ?? "default"}>{s.status}</Badge>
@@ -52,13 +56,13 @@ export function Solicitacoes() {
                   <td className="tabular-nums px-2 py-2">
                     {s.tEaSegundos ?? "—"}
                   </td>
-                  <td className="px-2 py-2 text-slate-400">{s.updatedAt}</td>
+                  <td className="px-2 py-2 text-muted">{s.updatedAt}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           {items.length === 0 && (
-            <p className="py-6 text-center text-sm text-slate-500">
+            <p className="py-6 text-center text-sm text-muted">
               Nenhuma solicitação ainda.
             </p>
           )}
