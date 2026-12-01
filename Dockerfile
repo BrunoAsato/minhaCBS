@@ -25,6 +25,7 @@ COPY --from=build /app/package.json /app/pnpm-workspace.yaml /app/
 COPY --from=build /app/packages /app/packages
 COPY --from=build /app/apps/web/dist /app/apps/web/dist
 COPY --from=build /app/apps/api/dist ./dist
+COPY --from=build /app/apps/api/node_modules ./node_modules
 COPY --from=build /app/apps/api/migrations ./migrations
 COPY --from=build /app/apps/api/package.json ./package.json
 EXPOSE 3000
