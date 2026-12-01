@@ -1,0 +1,4 @@
+minhacbs.com.br, www.minhacbs.com.br {
+	encode gzip
+	reverse_proxy app:3000
+}

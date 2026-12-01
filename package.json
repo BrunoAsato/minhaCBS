@@ -1,0 +1,20 @@
+{
+  "name": "minhacbs",
+  "private": true,
+  "version": "0.2.0",
+  "scripts": {
+    "dev": "concurrently -k \"pnpm --filter @minhacbs/api dev\" \"pnpm --filter @minhacbs/web dev\"",
+    "dev:desktop": "pnpm --filter @minhacbs/desktop tauri dev",
+    "build": "pnpm --filter @minhacbs/cbs-client build && pnpm --filter @minhacbs/web build && pnpm --filter @minhacbs/api build",
+    "test": "pnpm -r test",
+    "lint": "pnpm -r lint",
+    "migrate": "pnpm --filter @minhacbs/api migrate"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  },
+  "packageManager": "pnpm@8.15.4+sha512.0bd3a9be9eb0e9a692676deec00a303ba218ba279d99241475616b398dbaeedd11146f92c2843458f557b1d127e09d4c171e105bdcd6b61002b39685a8016b9e"
+}

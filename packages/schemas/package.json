@@ -1,0 +1,9 @@
+{
+  "name": "@minhacbs/schemas",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    "./credito": "./schemas/credito-retorno.schema.json",
+    "./debito": "./schemas/debito-retorno.schema.json"
+  }
+}

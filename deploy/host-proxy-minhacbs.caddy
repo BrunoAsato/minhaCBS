@@ -1,0 +1,7 @@
+# Fragmento para Caddy no host (VPS), junto aos outros domínios.
+# Ajuste o caminho do import conforme seu /etc/caddy.
+
+minhacbs.com.br, www.minhacbs.com.br {
+	encode gzip
+	reverse_proxy 127.0.0.1:3250
+}
