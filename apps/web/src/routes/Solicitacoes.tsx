@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Badge, Card } from "@minhacbs/ui";
 import { useEmpresa } from "../context/EmpresaContext";
+import { RequireEmpresa } from "../components/RequireEmpresa";
 import { api } from "../lib/api";
 import type { SolicitacaoJob } from "@minhacbs/bridge-api";
 
@@ -21,11 +22,11 @@ export function Solicitacoes() {
     api.listSolicitacoes(empresaAtiva.id).then(setItems);
   }, [empresaAtiva?.id]);
 
-  if (!empresaAtiva) return null;
-
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Solicitações</h1>
+    <RequireEmpresa>
+      {empresaAtiva && (
+    <div className="mx-auto max-w-5xl space-y-6">
+      <h1 className="text-3xl font-bold">Solicitações</h1>
       <Card subtitle="Até 240 min de processamento · arquivo disponível 48h">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -64,5 +65,7 @@ export function Solicitacoes() {
         </div>
       </Card>
     </div>
+      )}
+    </RequireEmpresa>
   );
 }

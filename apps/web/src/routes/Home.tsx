@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Button, Card } from "@minhacbs/ui";
+import { Button, Card, Spinner, Alert } from "@minhacbs/ui";
 import { useEmpresa } from "../context/EmpresaContext";
 import { api } from "../lib/api";
+import { labelTipoApi, maskCnpjBase } from "../lib/format";
 
 export function Home() {
   const { empresaAtiva } = useEmpresa();
@@ -12,93 +13,122 @@ export function Home() {
   const [alertas, setAlertas] = useState<
     Array<{ titulo: string; mensagem: string; nivel: string }>
   >([]);
-  const [certAlerts, setCertAlerts] = useState<
-    Array<{ subject: string; diasRestantes: number }>
-  >([]);
+  const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
 
   useEffect(() => {
     if (!empresaAtiva) return;
-    api.getQuotas(empresaAtiva.id).then((q) =>
-      setQuotas(
-        q.map((x) => ({
-          tipoApi: (x as { tipoApi: string }).tipoApi,
-          count: (x as { count: number }).count,
-          restante: (x as { restante: number }).restante,
-        }))
-      )
-    );
-    api.listAlertas(empresaAtiva.id).then(setAlertas).catch(() => undefined);
-    api.checkCertExpiry().then(setCertAlerts).catch(() => undefined);
+    setLoading(true);
+    Promise.all([
+      api.getQuotas(empresaAtiva.id),
+      api.listAlertas(empresaAtiva.id).catch(() => [] as typeof alertas),
+    ])
+      .then(([q, a]) => {
+        setQuotas(
+          q.map((x) => ({
+            tipoApi: (x as { tipoApi: string }).tipoApi,
+            count: (x as { count: number }).count,
+            restante: (x as { restante: number }).restante,
+          }))
+        );
+        setAlertas(a);
+      })
+      .finally(() => setLoading(false));
   }, [empresaAtiva?.id]);
 
   if (!empresaAtiva) return null;
 
   const atualizarTudo = async () => {
-    for (const tipo of ["creditos", "debitos"] as const) {
-      const q = quotas.find((x) => x.tipoApi === tipo);
-      if (q && q.restante > 0) {
-        await api.iniciarConsulta(empresaAtiva.id, tipo);
+    setSyncing(true);
+    try {
+      for (const tipo of ["creditos", "debitos"] as const) {
+        const q = quotas.find((x) => x.tipoApi === tipo);
+        if (q && q.restante > 0) {
+          await api.iniciarConsulta(empresaAtiva.id, tipo);
+        }
       }
+      const fresh = await api.getQuotas(empresaAtiva.id);
+      setQuotas(
+        fresh.map((x) => ({
+          tipoApi: (x as { tipoApi: string }).tipoApi,
+          count: (x as { count: number }).count,
+          restante: (x as { restante: number }).restante,
+        }))
+      );
+    } finally {
+      setSyncing(false);
     }
-    const fresh = await api.getQuotas(empresaAtiva.id);
-    setQuotas(
-      fresh.map((x) => ({
-        tipoApi: (x as { tipoApi: string }).tipoApi,
-        count: (x as { count: number }).count,
-        restante: (x as { restante: number }).restante,
-      }))
-    );
   };
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-6xl space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Olá, {empresaAtiva.razaoSocial}</h1>
-          <p className="text-sm text-slate-400">
-            CNPJ base {empresaAtiva.cnpjBase} · dados sincronizados com a Apuração Assistida RF
+          <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">
+            Painel
+          </p>
+          <h1 className="text-3xl font-bold tracking-tight">
+            {empresaAtiva.razaoSocial}
+          </h1>
+          <p className="mt-1 text-sm text-slate-400">
+            CNPJ base {maskCnpjBase(empresaAtiva.cnpjBase)} · Apuração Assistida CBS
           </p>
         </div>
-        <Button onClick={atualizarTudo}>Atualizar créditos e débitos</Button>
+        <Button onClick={atualizarTudo} disabled={syncing}>
+          {syncing ? (
+            <span className="inline-flex items-center gap-2">
+              <Spinner className="size-4 border-2" /> Sincronizando…
+            </span>
+          ) : (
+            "Atualizar créditos e débitos"
+          )}
+        </Button>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {quotas.map((q) => (
-          <Card key={q.tipoApi} title={q.tipoApi}>
-            <p className="text-3xl font-bold tabular-nums">{q.restante}</p>
-            <p className="text-xs text-slate-500">consultas restantes hoje</p>
-          </Card>
-        ))}
-      </div>
+      {loading ? (
+        <div className="flex items-center gap-2 text-slate-400">
+          <Spinner className="size-5" />
+          <span className="text-sm">Carregando cotas…</span>
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {quotas.map((q) => (
+            <Card key={q.tipoApi} title={labelTipoApi(q.tipoApi)}>
+              <p className="text-4xl font-bold tabular-nums text-white">{q.restante}</p>
+              <p className="text-xs text-slate-500">
+                de 4 consultas restantes hoje
+              </p>
+              <Link
+                to={`/${q.tipoApi}`}
+                className="mt-3 inline-block text-xs font-medium text-brand-400 hover:underline"
+              >
+                Abrir módulo →
+              </Link>
+            </Card>
+          ))}
+        </div>
+      )}
 
-      {(alertas.length > 0 || certAlerts.length > 0) && (
-        <Card title="Alertas">
-          <ul className="space-y-2 text-sm">
-            {certAlerts.map((c) => (
-              <li key={c.subject} className="text-amber-300">
-                Certificado expira em {c.diasRestantes} dias: {c.subject}
-              </li>
-            ))}
+      {alertas.length > 0 && (
+        <Alert tone="warn" title="Alertas">
+          <ul className="mt-2 space-y-1">
             {alertas.map((a) => (
-              <li key={a.titulo} className="text-red-300">
-                {a.titulo}: {a.mensagem}
+              <li key={a.titulo}>
+                <strong>{a.titulo}:</strong> {a.mensagem}
               </li>
             ))}
           </ul>
-        </Card>
+        </Alert>
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card title="Acesso rápido">
           <QuickLinks />
         </Card>
-        <Card
-          title="Sobre a janela de 8 dias"
-          subtitle="FAQ oficial Apuração CBS"
-        >
-          <p className="text-sm text-slate-300">
+        <Card title="Janela de 8 dias" subtitle="Regra oficial Apuração CBS">
+          <p className="text-sm leading-relaxed text-slate-300">
             Cada consulta retorna alterações dos últimos 8 dias desde a última solicitação
-            concluída (nos últimos 3 meses). Planeje até 4 consultas por API por dia.
+            concluída (últimos 3 meses). Planeje até 4 consultas por API por dia.
           </p>
         </Card>
       </div>
@@ -108,17 +138,21 @@ export function Home() {
 
 function QuickLinks() {
   const items = [
-    { to: "/creditos", label: "Créditos" },
-    { to: "/debitos", label: "Débitos" },
-    { to: "/solicitacoes", label: "Histórico de solicitações" },
-    { to: "/darf", label: "Gerar DARF" },
+    { to: "/creditos", label: "Créditos", desc: "Saldo credor e apropriações" },
+    { to: "/debitos", label: "Débitos", desc: "Apurações e composições" },
+    { to: "/solicitacoes", label: "Solicitações", desc: "Histórico e snapshots" },
+    { to: "/darf", label: "DARF", desc: "PCONT e RAD" },
   ];
   return (
-    <ul className="space-y-2">
+    <ul className="divide-y divide-slate-800">
       {items.map((i) => (
         <li key={i.to}>
-          <Link className="text-brand-400 hover:underline" to={i.to}>
-            {i.label}
+          <Link
+            className="flex flex-col gap-0.5 py-3 transition hover:text-brand-300"
+            to={i.to}
+          >
+            <span className="font-medium text-brand-400">{i.label}</span>
+            <span className="text-xs text-slate-500">{i.desc}</span>
           </Link>
         </li>
       ))}

@@ -13,7 +13,7 @@ export function Card({
 }) {
   return (
     <section
-      className={`rounded-xl border border-slate-800 bg-slate-900/80 p-5 shadow-xl ${className}`}
+      className={`rounded-2xl border border-slate-800/80 bg-slate-900/60 p-5 shadow-xl shadow-black/20 backdrop-blur-sm ${className}`}
     >
       {(title || subtitle) && (
         <header className="mb-4">

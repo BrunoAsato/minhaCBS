@@ -1,16 +1,20 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import type { CertificateInfo } from "@minhacbs/bridge-api";
-import { Button, Card } from "@minhacbs/ui";
+import { Alert, Button, Card, Field, Input, Spinner, Stepper } from "@minhacbs/ui";
 import { api } from "../lib/api";
 import { useEmpresa } from "../context/EmpresaContext";
+import { maskCnpj14, maskCnpjBase, onlyDigits } from "../lib/format";
+
+const STEPS = [
+  { id: 1, title: "Empresa" },
+  { id: 2, title: "Credenciais RF" },
+  { id: 3, title: "Confirmar" },
+];
 
 export function Onboarding() {
   const navigate = useNavigate();
   const { refresh } = useEmpresa();
   const [step, setStep] = useState(1);
-  const [certs, setCerts] = useState<CertificateInfo[]>([]);
-  const [selectedCert, setSelectedCert] = useState<CertificateInfo | null>(null);
   const [cnpjBase, setCnpjBase] = useState("");
   const [razao, setRazao] = useState("");
   const [cnpj14, setCnpj14] = useState("");
@@ -19,85 +23,94 @@ export function Onboarding() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    api.listCertificates().then(setCerts).catch((e) => setError(String(e)));
-  }, []);
-
-  useEffect(() => {
-    if (selectedCert?.cnpj) {
-      const digits = selectedCert.cnpj.replace(/\D/g, "");
-      if (digits.length >= 8) setCnpjBase(digits.slice(0, 8));
-      if (digits.length === 14) setCnpj14(digits);
-    }
-  }, [selectedCert]);
+  const cnpjBaseOk = onlyDigits(cnpjBase).length === 8;
+  const step2Ok =
+    clientId.trim().length > 4 &&
+    clientSecret.length >= 8 &&
+    cnpjBaseOk &&
+    razao.trim().length >= 3;
 
   const submit = async () => {
     setLoading(true);
     setError(null);
     try {
       await api.createEmpresa({
-        cnpjBase: cnpjBase.replace(/\D/g, "").slice(0, 8),
-        razaoSocial: razao,
-        cnpjCompleto: cnpj14.replace(/\D/g, "") || undefined,
-        certThumbprint: selectedCert?.id,
-        clientId,
+        cnpjBase: onlyDigits(cnpjBase).slice(0, 8),
+        razaoSocial: razao.trim(),
+        cnpjCompleto: onlyDigits(cnpj14).slice(0, 14) || undefined,
+        clientId: clientId.trim(),
         clientSecret,
       });
       await refresh();
       navigate("/");
     } catch (e) {
-      setError(String(e));
+      setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 py-8">
-      <h1 className="text-2xl font-bold">Configuração inicial</h1>
-      <div className="flex gap-2 text-sm text-slate-400">
-        {[1, 2, 3].map((s) => (
-          <span
-            key={s}
-            className={step >= s ? "text-brand-500" : ""}
-          >{`Etapa ${s}`}</span>
-        ))}
-      </div>
+    <div className="mx-auto max-w-2xl space-y-8 px-4 py-10">
+      <header className="space-y-2">
+        <p className="text-xs font-semibold uppercase tracking-widest text-brand-400">
+          Onboarding
+        </p>
+        <h1 className="text-3xl font-bold tracking-tight">Conectar à Apuração CBS</h1>
+        <p className="text-sm text-slate-400">
+          Três passos — dados da empresa, credenciais da API e confirmação.
+        </p>
+      </header>
+
+      <Stepper steps={STEPS} current={step} />
 
       {step === 1 && (
-        <Card title="Selecione o certificado digital" subtitle="Instalado neste computador — sem upload">
-          {certs.length === 0 && (
-            <p className="text-sm text-amber-300">
-              No navegador, a listagem automática de certificado não está disponível. Use o
-              certificado instalado ao abrir o portal da Receita Federal no passo seguinte —
-              sem upload de arquivo .pfx.
-            </p>
-          )}
-          <ul className="mt-3 max-h-80 space-y-2 overflow-auto">
-            {certs.map((c) => (
-              <li key={c.id}>
-                <button
-                  type="button"
-                  onClick={() => setSelectedCert(c)}
-                  className={`w-full rounded-lg border p-3 text-left text-sm ${
-                    selectedCert?.id === c.id
-                      ? "border-brand-500 bg-brand-600/10"
-                      : "border-slate-700 hover:border-slate-500"
-                  }`}
-                >
-                  <p className="font-medium">{c.subject}</p>
-                  <p className="text-xs text-slate-400">
-                    {c.tipo} · {c.cnpj ?? "CNPJ não identificado"}
-                  </p>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-4 flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => navigate("/")}>
-              Voltar
+        <Card title="Identificação da empresa" subtitle="CNPJ e razão social para o painel">
+          <Alert tone="info" title="Certificado digital">
+            Na web, o certificado A1/A3 é usado{" "}
+            <strong>no portal da Receita Federal</strong> (navegador do seu computador).
+            Não enviamos arquivo <code>.pfx</code> nem armazenamos o certificado no servidor.
+          </Alert>
+          <div className="mt-5 space-y-4">
+            <Field label="Razão social" htmlFor="razao" required>
+              <Input
+                id="razao"
+                value={razao}
+                onChange={(e) => setRazao(e.target.value)}
+                placeholder="Nome empresarial"
+                autoComplete="organization"
+              />
+            </Field>
+            <Field label="CNPJ base (8 dígitos)" htmlFor="cnpjBase" required>
+              <Input
+                id="cnpjBase"
+                inputMode="numeric"
+                className="tabular-nums"
+                value={maskCnpjBase(cnpjBase)}
+                onChange={(e) => setCnpjBase(onlyDigits(e.target.value))}
+                placeholder="00.000.000"
+              />
+            </Field>
+            <Field
+              label="CNPJ completo (opcional)"
+              htmlFor="cnpj14"
+              hint="Recomendado para DARF e operações por estabelecimento."
+            >
+              <Input
+                id="cnpj14"
+                inputMode="numeric"
+                className="tabular-nums"
+                value={maskCnpj14(cnpj14)}
+                onChange={(e) => setCnpj14(onlyDigits(e.target.value))}
+                placeholder="00.000.000/0000-00"
+              />
+            </Field>
+          </div>
+          <div className="mt-6 flex flex-wrap justify-between gap-2">
+            <Button variant="ghost" onClick={() => navigate("/")}>
+              Voltar ao início
             </Button>
-            <Button disabled={!selectedCert} onClick={() => setStep(2)}>
+            <Button disabled={!razao.trim() || !cnpjBaseOk} onClick={() => setStep(2)}>
               Continuar
             </Button>
           </div>
@@ -105,75 +118,53 @@ export function Onboarding() {
       )}
 
       {step === 2 && (
-        <Card title="Credenciais Receita Integra" subtitle="Geradas no portal da Receita Federal">
-          <p className="mb-3 text-sm text-slate-400">
-            Abra o portal, autentique com o certificado selecionado e use o serviço{" "}
-            <em>Gerar Credencial de Acesso para API</em>.
-          </p>
+        <Card
+          title="Credenciais Receita Integra"
+          subtitle="Serviço “Gerar Credencial de Acesso para API”"
+        >
           <Button
             variant="secondary"
-            className="mb-4"
-            onClick={() =>
-              api.openPortalRf("https://servicos.receitafederal.gov.br")
-            }
+            className="mb-4 w-full sm:w-auto"
+            onClick={() => api.openPortalRf("https://servicos.receitafederal.gov.br")}
           >
-            Abrir portal RF
+            Abrir portal da Receita Federal ↗
           </Button>
-          <div className="space-y-3">
-            <label className="block text-sm">
-              Razão social
-              <input
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2"
-                value={razao}
-                onChange={(e) => setRazao(e.target.value)}
-              />
-            </label>
-            <label className="block text-sm">
-              CNPJ base (8 dígitos)
-              <input
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 tabular-nums"
-                value={cnpjBase}
-                onChange={(e) => setCnpjBase(e.target.value)}
-              />
-            </label>
-            <label className="block text-sm">
-              CNPJ completo (opcional, 14 dígitos)
-              <input
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 tabular-nums"
-                value={cnpj14}
-                onChange={(e) => setCnpj14(e.target.value)}
-              />
-            </label>
-            <label className="block text-sm">
-              client_id
-              <input
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs"
+          <ol className="mb-5 list-decimal space-y-2 pl-5 text-sm text-slate-400">
+            <li>Entre com certificado digital no portal.</li>
+            <li>Localize <em>Gerar Credencial de Acesso para API</em>.</li>
+            <li>Cole <code className="text-slate-200">client_id</code> e{" "}
+              <code className="text-slate-200">client_secret</code> abaixo.</li>
+          </ol>
+          <p className="mb-4 text-xs text-slate-500">
+            O <strong>client_secret</strong> é criptografado no banco (AES-256-GCM); apenas a API
+            usa o valor em memória nas consultas à RF.
+          </p>
+          <div className="space-y-4">
+            <Field label="client_id" htmlFor="clientId" required>
+              <Input
+                id="clientId"
+                className="font-mono text-xs"
                 value={clientId}
                 onChange={(e) => setClientId(e.target.value)}
-              />
-            </label>
-            <label className="block text-sm">
-              client_secret
-              <input
-                type="password"
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs"
-                value={clientSecret}
-                onChange={(e) => setClientSecret(e.target.value)}
                 autoComplete="off"
               />
-            </label>
+            </Field>
+            <Field label="client_secret" htmlFor="clientSecret" required>
+              <Input
+                id="clientSecret"
+                type="password"
+                className="font-mono text-xs"
+                value={clientSecret}
+                onChange={(e) => setClientSecret(e.target.value)}
+                autoComplete="new-password"
+              />
+            </Field>
           </div>
-          <p className="mt-2 text-xs text-slate-500">
-            O secret não é armazenado em texto claro no banco — apenas no cofre do SO.
-          </p>
-          <div className="mt-4 flex justify-between">
+          <div className="mt-6 flex flex-wrap justify-between gap-2">
             <Button variant="ghost" onClick={() => setStep(1)}>
               Voltar
             </Button>
-            <Button
-              onClick={() => setStep(3)}
-              disabled={!clientId || clientSecret.length < 8 || cnpjBase.length < 8 || !razao}
-            >
+            <Button disabled={!step2Ok} onClick={() => setStep(3)}>
               Revisar
             </Button>
           </div>
@@ -181,24 +172,57 @@ export function Onboarding() {
       )}
 
       {step === 3 && (
-        <Card title="Confirmar">
-          <ul className="space-y-2 text-sm text-slate-300">
-            <li>Empresa: {razao}</li>
-            <li>CNPJ base: {cnpjBase}</li>
-            <li>Certificado: {selectedCert?.subject}</li>
-            <li>client_id: {clientId.slice(0, 8)}…</li>
-          </ul>
-          {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
-          <div className="mt-4 flex justify-between">
-            <Button variant="ghost" onClick={() => setStep(2)}>
+        <Card title="Confirmar cadastro">
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <Stat label="Empresa" value={razao} />
+            <Stat label="CNPJ base" value={maskCnpjBase(cnpjBase)} />
+            {onlyDigits(cnpj14).length === 14 && (
+              <Stat label="CNPJ completo" value={maskCnpj14(cnpj14)} />
+            )}
+            <Stat label="client_id" value={`${clientId.slice(0, 12)}…`} mono />
+          </dl>
+          {error && (
+            <div className="mt-4">
+              <Alert tone="error" title="Não foi possível salvar">
+                {error}
+              </Alert>
+            </div>
+          )}
+          <div className="mt-6 flex flex-wrap justify-between gap-2">
+            <Button variant="ghost" onClick={() => setStep(2)} disabled={loading}>
               Voltar
             </Button>
             <Button onClick={submit} disabled={loading}>
-              {loading ? "Salvando…" : "Concluir"}
+              {loading ? (
+                <span className="inline-flex items-center gap-2">
+                  <Spinner className="size-4 border-2" /> Salvando…
+                </span>
+              ) : (
+                "Concluir e abrir painel"
+              )}
             </Button>
           </div>
         </Card>
       )}
+    </div>
+  );
+}
+
+function Stat({
+  label,
+  value,
+  mono,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) {
+  return (
+    <div className="rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2">
+      <dt className="text-xs text-slate-500">{label}</dt>
+      <dd className={`mt-0.5 font-medium text-slate-100 ${mono ? "font-mono text-xs" : ""}`}>
+        {value}
+      </dd>
     </div>
   );
 }

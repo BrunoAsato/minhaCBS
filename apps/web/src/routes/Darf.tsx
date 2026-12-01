@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, Card } from "@minhacbs/ui";
 import { useEmpresa } from "../context/EmpresaContext";
+import { RequireEmpresa } from "../components/RequireEmpresa";
 import { api } from "../lib/api";
 import { formatBRL, onlyDigits } from "../lib/format";
 
@@ -16,13 +17,11 @@ export function Darf() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  if (!empresaAtiva) return null;
-
-  const cnpj14 =
-    onlyDigits(empresaAtiva.cnpjCompleto ?? "") ||
-    onlyDigits(empresaAtiva.cnpjBase).padEnd(14, "0").slice(0, 14);
-
   const gerar = async () => {
+    if (!empresaAtiva) return;
+    const cnpj14 =
+      onlyDigits(empresaAtiva.cnpjCompleto ?? "") ||
+      onlyDigits(empresaAtiva.cnpjBase).padEnd(14, "0").slice(0, 14);
     setLoading(true);
     setError(null);
     try {
@@ -47,6 +46,8 @@ export function Darf() {
   const info = result?.informacoesPagamento as Record<string, number> | undefined;
 
   return (
+    <RequireEmpresa>
+      {empresaAtiva && (
     <div className="mx-auto max-w-xl space-y-6">
       <h1 className="text-2xl font-bold">Gerar DARF</h1>
       <Card title="Pagamento CBS" subtitle="API síncrona PCONT / RAD">
@@ -128,5 +129,7 @@ export function Darf() {
         </Card>
       )}
     </div>
+      )}
+    </RequireEmpresa>
   );
 }

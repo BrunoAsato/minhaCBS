@@ -7,7 +7,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants = {
   primary:
-    "bg-brand-600 hover:bg-brand-700 text-white shadow-lg shadow-brand-600/20",
+    "bg-gradient-to-b from-brand-500 to-brand-700 hover:from-brand-400 hover:to-brand-600 text-white shadow-lg shadow-brand-900/40",
   secondary:
     "bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600",
   ghost: "hover:bg-slate-800 text-slate-300",

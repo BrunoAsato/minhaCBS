@@ -29,8 +29,14 @@ export function EmpresaProvider({ children }: { children: ReactNode }) {
   const refresh = async () => {
     const list = await api.listEmpresas();
     setEmpresas(list);
-    if (!empresaId && list[0]) {
-      setEmpresaId(list[0].id);
+    if (list.length === 0) {
+      setEmpresaId(null);
+      localStorage.removeItem("minhacbs.empresaId");
+      return;
+    }
+    const valid = empresaId && list.some((e) => e.id === empresaId);
+    if (!valid) {
+      setEmpresaId(list[0]!.id);
     }
   };
 

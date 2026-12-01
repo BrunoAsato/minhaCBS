@@ -4,7 +4,7 @@ VPS Hostinger detectada: `69.62.64.167` (srv1654404.hstgr.cloud).
 
 ## DNS
 
-Aponte o domínio **minhacbs.com.br** e **www** para `69.62.64.167` (registro A).
+Aponte o domínio **minhacbs.com.br** e **www** para `69.62.64.167` (registro A). Evite o IP de *parking* da Hostinger (`2.57.91.91`).
 
 No painel onde o domínio está registrado (Registro.br ou Hostinger), crie:
 
