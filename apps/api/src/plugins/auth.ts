@@ -4,6 +4,7 @@ import jwt from "@fastify/jwt";
 import { config } from "../config.js";
 import type { SessionUser } from "../services/users.js";
 import { findUserById } from "../services/users.js";
+import { HttpError, forbidden, unauthorized } from "../http-errors.js";
 
 export const SESSION_COOKIE = "minhacbs_session";
 
@@ -29,15 +30,11 @@ export function setSessionCookie(
   app: FastifyInstance,
   user: SessionUser
 ) {
-  const token = app.jwt.sign({
-    sub: user.id,
-    email: user.email,
-    isPlatformAdmin: user.isPlatformAdmin,
-  });
+  const token = app.jwt.sign({ sub: user.id });
   reply.setCookie(SESSION_COOKIE, token, {
     path: "/",
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: config.cookieSecure ? "strict" : "lax",
     secure: config.cookieSecure,
     signed: true,
     maxAge: 7 * 24 * 60 * 60,
@@ -48,32 +45,22 @@ export function clearSessionCookie(reply: FastifyReply) {
   reply.clearCookie(SESSION_COOKIE, { path: "/" });
 }
 
-export async function requireAuth(req: FastifyRequest, reply: FastifyReply) {
+export async function requireAuth(req: FastifyRequest, _reply: FastifyReply) {
   if (req.sessionUser) return;
   const raw = req.cookies[SESSION_COOKIE];
-  if (!raw) {
-    reply.status(401).send({ message: "Não autenticado. Faça login." });
-    return;
-  }
+  if (!raw) throw unauthorized("Não autenticado. Faça login.");
   try {
     const unsigned = req.unsignCookie(raw);
     if (!unsigned.valid || !unsigned.value) {
-      reply.status(401).send({ message: "Sessão inválida." });
-      return;
+      throw unauthorized("Sessão inválida.");
     }
-    const decoded = req.server.jwt.verify<{
-      sub: string;
-      email: string;
-      isPlatformAdmin: boolean;
-    }>(unsigned.value);
+    const decoded = req.server.jwt.verify<{ sub: string }>(unsigned.value);
     const user = await findUserById(decoded.sub);
-    if (!user) {
-      reply.status(401).send({ message: "Utilizador não encontrado." });
-      return;
-    }
+    if (!user) throw unauthorized("Utilizador não encontrado.");
     req.sessionUser = user;
-  } catch {
-    reply.status(401).send({ message: "Sessão inválida ou expirada." });
+  } catch (e) {
+    if (e instanceof HttpError) throw e;
+    throw unauthorized("Sessão inválida ou expirada.");
   }
 }
 
@@ -82,11 +69,8 @@ export async function requirePlatformAdmin(
   reply: FastifyReply
 ) {
   await requireAuth(req, reply);
-  if (reply.sent) return;
   if (!req.sessionUser?.isPlatformAdmin) {
-    reply
-      .status(403)
-      .send({ message: "Acesso reservado ao administrador da plataforma." });
+    throw forbidden("Acesso reservado ao administrador da plataforma.");
   }
 }
 
@@ -94,8 +78,8 @@ export async function assertEmpresaAccess(
   req: FastifyRequest,
   empresaId: string
 ) {
-  if (!req.sessionUser) throw new Error("Não autenticado");
+  if (!req.sessionUser) throw unauthorized();
   const { userCanAccessEmpresa } = await import("../services/users.js");
   const ok = await userCanAccessEmpresa(req.sessionUser, empresaId);
-  if (!ok) throw new Error("Sem permissão para esta empresa.");
+  if (!ok) throw forbidden("Sem permissão para esta empresa.");
 }

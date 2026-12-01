@@ -1,25 +1,61 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
+import helmet from "@fastify/helmet";
+import rateLimit from "@fastify/rate-limit";
 import multipart from "@fastify/multipart";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { config } from "./config.js";
+import { HttpError } from "./http-errors.js";
 import { registerAuth } from "./plugins/auth.js";
 import { registerRoutes } from "./routes.js";
 import { runMigrations } from "./migrate.js";
+import { validateProductionSecurity } from "./security/validate-production.js";
 
 async function bootstrap() {
+  validateProductionSecurity();
+
   if (process.env.RUN_MIGRATIONS !== "false") {
     await runMigrations();
   }
 
   const app = Fastify({
-    logger: true,
-    trustProxy: true,
+    logger: {
+      level: config.isProduction ? "info" : "debug",
+      redact: ["req.headers.authorization", "req.headers.cookie"],
+    },
+    trustProxy: config.trustProxy,
+  });
+
+  await app.register(helmet, {
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false,
+  });
+
+  await app.register(rateLimit, {
+    global: true,
+    max: config.isProduction ? 120 : 300,
+    timeWindow: "1 minute",
+    ban: 3,
+    allowList: (req) => req.url === "/api/health",
   });
 
   await app.register(cors, {
-    origin: true,
+    origin(origin, cb) {
+      if (!origin) {
+        cb(null, true);
+        return;
+      }
+      if (config.corsOrigins.includes(origin)) {
+        cb(null, true);
+        return;
+      }
+      if (!config.isProduction) {
+        cb(null, true);
+        return;
+      }
+      cb(new Error("Origem CORS não permitida."), false);
+    },
     credentials: true,
   });
 
@@ -28,9 +64,22 @@ async function bootstrap() {
   });
 
   app.setErrorHandler((error, _req, reply) => {
-    app.log.error(error);
-    const message = error instanceof Error ? error.message : "Erro interno";
-    reply.status(400).send({ message });
+    const status =
+      error instanceof HttpError
+        ? error.statusCode
+        : typeof (error as { statusCode?: number })?.statusCode === "number"
+          ? (error as { statusCode: number }).statusCode
+          : 400;
+    if (status >= 500) {
+      app.log.error(error);
+    }
+    const message =
+      status >= 500 && config.isProduction
+        ? "Erro interno do servidor."
+        : error instanceof Error
+          ? error.message
+          : "Erro interno";
+    if (!reply.sent) reply.status(status).send({ message });
   });
 
   await registerAuth(app);

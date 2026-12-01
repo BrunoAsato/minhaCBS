@@ -48,7 +48,7 @@ export function Register() {
               required
             />
           </Field>
-          <Field label="Senha" htmlFor="regPassword" required hint="Mínimo 8 caracteres.">
+          <Field label="Senha" htmlFor="regPassword" required hint="Mínimo 12 caracteres.">
             <Input
               id="regPassword"
               type="password"
@@ -56,7 +56,7 @@ export function Register() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              minLength={8}
+              minLength={12}
             />
           </Field>
           {error && (

@@ -40,8 +40,11 @@ export async function registerUser(
   password: string
 ): Promise<SessionUser> {
   const norm = normalizeEmail(email);
-  if (password.length < 8) {
-    throw new Error("A senha deve ter pelo menos 8 caracteres.");
+  if (password.length < 12) {
+    throw new Error("A senha deve ter pelo menos 12 caracteres.");
+  }
+  if (password.length > 256) {
+    throw new Error("Senha inválida.");
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(norm)) {
     throw new Error("E-mail inválido.");

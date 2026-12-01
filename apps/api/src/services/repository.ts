@@ -70,7 +70,6 @@ export async function createEmpresa(input: {
      VALUES ($1, $2, $3, $4)`,
     [id, input.clientId, secretEnc, input.ambiente ?? "producao"]
   );
-  await audit("empresa_criada", { empresaId: id });
   return listEmpresaById(id);
 }
 
@@ -294,10 +293,15 @@ export async function insertAlerta(
   );
 }
 
-export async function audit(acao: string, metadata?: Record<string, unknown>) {
+export async function audit(
+  acao: string,
+  metadata?: Record<string, unknown>,
+  actor?: string
+) {
+  const actorId = actor?.slice(0, 128) ?? "system";
   await query(
     `INSERT INTO audit_log (id, actor, acao, metadata_json) VALUES ($1, $2, $3, $4::jsonb)`,
-    [randomUUID(), "api", acao, metadata ? JSON.stringify(metadata) : null]
+    [randomUUID(), actorId, acao, metadata ? JSON.stringify(metadata) : null]
   );
 }
 

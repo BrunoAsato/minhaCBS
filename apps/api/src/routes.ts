@@ -74,18 +74,18 @@ export async function registerRoutes(app: FastifyInstance) {
 
   app.get("/api/health", async () => ({ ok: true, service: "minhacbs-api" }));
 
-  app.get("/api/certificates", async () => ({
-    items: [],
-    message:
-      "Na web você pode enviar .pfx ao servidor (modo automático) ou usar certificado local no portal (modo manual).",
-  }));
-
-  app.get("/api/rf/capabilities", async () => ({
-    autoCredencial: config.rfAutoCredentials,
-  }));
-
   await app.register(async (api) => {
     api.addHook("preHandler", requireAuth);
+
+    api.get("/certificates", async () => ({
+      items: [],
+      message:
+        "Na web você pode enviar .pfx ao servidor (modo automático) ou usar certificado local no portal (modo manual).",
+    }));
+
+    api.get("/rf/capabilities", async () => ({
+      autoCredencial: config.rfAutoCredentials,
+    }));
 
     api.post("/rf/gerar-credencial", async (req) => {
       if (!config.rfAutoCredentials) {
@@ -127,6 +127,11 @@ export async function registerRoutes(app: FastifyInstance) {
       if (cnpjBase.length !== 8) throw new Error("CNPJ base deve ter 8 dígitos");
       const empresa = await repo.createEmpresa({ ...body, cnpjBase });
       await linkUserEmpresa(req.sessionUser!.id, empresa.id);
+      await repo.audit(
+        "empresa_criada",
+        { empresaId: empresa.id, cnpjBase },
+        req.sessionUser!.id
+      );
       return empresa;
     });
 
