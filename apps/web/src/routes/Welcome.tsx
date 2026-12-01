@@ -63,18 +63,6 @@ export function Welcome() {
           <Button className="min-w-[200px]" onClick={() => navigate("/onboarding")}>
             Configurar empresa
           </Button>
-          <Button
-            variant="secondary"
-            onClick={() =>
-              window.open(
-                "https://docs.receitafederal.gov.br/apuracao-cbs/",
-                "_blank",
-                "noopener"
-              )
-            }
-          >
-            Documentação RF
-          </Button>
         </div>
       </header>
 

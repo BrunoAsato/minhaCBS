@@ -158,16 +158,8 @@ export function AppShell() {
 function PublicTopBar() {
   return (
     <header className="border-b border-line/80 bg-ink-2/75 px-4 py-3 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-5xl items-center justify-between">
+      <div className="mx-auto max-w-5xl">
         <BrandLockup size="sm" />
-        <a
-          href="https://docs.receitafederal.gov.br/apuracao-cbs/"
-          className="text-xs font-medium text-muted transition hover:text-gold-400"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Docs RF ↗
-        </a>
       </div>
     </header>
   );
