@@ -1,17 +1,34 @@
-import { useState } from "react";
+import { useState, type ComponentType, type SVGProps } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { Badge, Spinner } from "@minhacbs/ui";
+import {
+  Badge,
+  BrandLockup,
+  IconCollections,
+  IconCredits,
+  IconDarf,
+  IconDebits,
+  IconHome,
+  IconPayments,
+  IconRequests,
+  IconSettings,
+  Spinner,
+} from "@minhacbs/ui";
 import { useEmpresa } from "../context/EmpresaContext";
+import { DevBanner } from "../components/DevBanner";
 
-const nav = [
-  { to: "/", label: "Início", icon: "⌂" },
-  { to: "/creditos", label: "Créditos", icon: "◎" },
-  { to: "/debitos", label: "Débitos", icon: "◐" },
-  { to: "/pagamentos", label: "Pagamentos", icon: "₿" },
-  { to: "/recolhimentos", label: "Recolhimentos", icon: "↺" },
-  { to: "/solicitacoes", label: "Solicitações", icon: "≡" },
-  { to: "/darf", label: "DARF", icon: "▤" },
-  { to: "/config", label: "Configurações", icon: "⚙" },
+const nav: Array<{
+  to: string;
+  label: string;
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
+}> = [
+  { to: "/", label: "Início", icon: IconHome },
+  { to: "/creditos", label: "Créditos", icon: IconCredits },
+  { to: "/debitos", label: "Débitos", icon: IconDebits },
+  { to: "/pagamentos", label: "Pagamentos", icon: IconPayments },
+  { to: "/recolhimentos", label: "Recolhimentos", icon: IconCollections },
+  { to: "/solicitacoes", label: "Solicitações", icon: IconRequests },
+  { to: "/darf", label: "DARF", icon: IconDarf },
+  { to: "/config", label: "Configurações", icon: IconSettings },
 ];
 
 const publicPaths = new Set(["/", "/onboarding"]);
@@ -26,13 +43,17 @@ export function AppShell() {
   if (loading) {
     return (
       <form
-        className="flex h-full flex-col items-center justify-center gap-3 text-slate-400"
+        className="flex h-full flex-col text-muted"
         aria-busy
         aria-live="polite"
         onSubmit={(e) => e.preventDefault()}
       >
-        <Spinner />
-        <p className="text-sm">Carregando empresas…</p>
+        <DevBanner />
+        <div className="flex flex-1 flex-col items-center justify-center gap-4">
+          <BrandLockup size="lg" />
+          <Spinner />
+          <p className="text-sm">Carregando empresas…</p>
+        </div>
       </form>
     );
   }
@@ -40,6 +61,7 @@ export function AppShell() {
   if (isPublic) {
     return (
       <div className="flex min-h-full flex-col">
+        <DevBanner />
         <PublicTopBar />
         <main className="flex-1">
           <Outlet />
@@ -51,6 +73,7 @@ export function AppShell() {
   if (!empresaAtiva) {
     return (
       <div className="flex min-h-full flex-col">
+        <DevBanner />
         <PublicTopBar />
         <main className="flex-1 p-6">
           <Outlet />
@@ -60,15 +83,14 @@ export function AppShell() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col md:flex-row">
-      <header className="flex items-center justify-between border-b border-slate-800 bg-slate-950/90 px-4 py-3 md:hidden">
-        <div>
-          <p className="text-xs font-semibold text-brand-400">minhaCBS</p>
-          <p className="truncate text-sm font-medium">{empresaAtiva.razaoSocial}</p>
-        </div>
+    <div className="flex h-full min-h-0 flex-col">
+      <DevBanner />
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+      <header className="flex items-center justify-between border-b border-line bg-ink-2/90 px-4 py-3 md:hidden">
+        <BrandLockup size="sm" subtitle={empresaAtiva.razaoSocial} />
         <button
           type="button"
-          className="rounded-lg border border-slate-700 px-3 py-2 text-sm"
+          className="rounded-xl border border-line px-3 py-2 text-sm text-fg"
           onClick={() => setMobileNav((v) => !v)}
           aria-expanded={mobileNav}
         >
@@ -79,21 +101,18 @@ export function AppShell() {
       <aside
         className={`${
           mobileNav ? "block" : "hidden"
-        } md:flex w-full shrink-0 flex-col border-slate-800 bg-slate-950/95 p-4 backdrop-blur md:w-64 md:border-r`}
+        } md:flex w-full shrink-0 flex-col border-line bg-ink-2/90 p-4 backdrop-blur-xl md:w-64 md:border-r`}
       >
-        <div className="mb-6">
-          <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
-            minhaCBS
-          </p>
-          <h1 className="text-xl font-bold text-white">Apuração CBS</h1>
-          <div className="mt-2">
-            <Badge tone="ok">API Receita Integra</Badge>
+        <div className="mb-6 hidden md:block">
+          <BrandLockup subtitle="Apuração assistida" />
+          <div className="mt-3">
+            <Badge tone="ok">Receita Integra</Badge>
           </div>
         </div>
-        <label className="mb-4 text-xs text-slate-400">
+        <label className="mb-4 text-xs font-medium text-muted">
           Empresa ativa
           <select
-            className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-2.5 text-sm focus:ring-2 focus:ring-brand-500/30"
+            className="control mt-1.5"
             value={empresaAtiva.id}
             onChange={(e) => setEmpresaId(e.target.value)}
           >
@@ -112,38 +131,38 @@ export function AppShell() {
               end={item.to === "/"}
               onClick={() => setMobileNav(false)}
               className={({ isActive }) =>
-                `flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                `flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
                   isActive
-                    ? "bg-brand-600/20 text-brand-50"
-                    : "text-slate-400 hover:bg-slate-900 hover:text-slate-100"
+                    ? "bg-brand-500/15 text-brand-100 shadow-[inset_3px_0_0_0_var(--color-gold-500)]"
+                    : "text-muted hover:bg-panel hover:text-fg"
                 }`
               }
             >
-              <span className="text-slate-500" aria-hidden>
-                {item.icon}
-              </span>
+              <item.icon />
               {item.label}
             </NavLink>
           ))}
         </nav>
+        <p className="mt-4 hidden text-[10px] uppercase tracking-[0.18em] text-muted/70 md:block">
+          minhacbs.com.br
+        </p>
       </aside>
       <main className="min-h-0 flex-1 overflow-auto p-4 md:p-8">
         <Outlet />
       </main>
+      </div>
     </div>
   );
 }
 
 function PublicTopBar() {
   return (
-    <header className="border-b border-slate-800/80 bg-slate-950/80 px-4 py-3 backdrop-blur">
+    <header className="border-b border-line/80 bg-ink-2/75 px-4 py-3 backdrop-blur-xl">
       <div className="mx-auto flex max-w-5xl items-center justify-between">
-        <p className="text-sm font-bold tracking-tight text-white">
-          minha<span className="text-brand-400">CBS</span>
-        </p>
+        <BrandLockup size="sm" />
         <a
           href="https://docs.receitafederal.gov.br/apuracao-cbs/"
-          className="text-xs text-slate-400 hover:text-brand-400"
+          className="text-xs font-medium text-muted transition hover:text-gold-400"
           target="_blank"
           rel="noopener noreferrer"
         >
