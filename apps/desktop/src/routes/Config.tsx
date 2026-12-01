@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Card } from "@minhacbs/ui";
+import { Button, Card, PageHeader } from "@minhacbs/ui";
 import { useEmpresa } from "../context/EmpresaContext";
 import { api } from "../lib/tauri";
 import { extrairChavesApuracao } from "@minhacbs/cbs-client";
@@ -46,7 +46,11 @@ export function Config() {
 
   return (
     <div className="max-w-2xl space-y-6">
-      <h1 className="text-2xl font-bold">Configurações</h1>
+      <PageHeader
+        eyebrow="Administração"
+        title="Configurações"
+        description="Credenciais, certificados desta máquina e ferramentas da empresa."
+      />
 
       <Card title="Credenciais API" subtitle="Sem upload de certificado .pfx">
         <p className="mb-3 text-xs text-amber-200">
@@ -56,7 +60,7 @@ export function Config() {
         <label className="block text-sm">
           client_id
           <input
-            className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs"
+            className="control mt-1 font-mono text-xs"
             value={clientId}
             onChange={(e) => setClientId(e.target.value)}
           />
@@ -65,7 +69,7 @@ export function Config() {
           Novo client_secret
           <input
             type="password"
-            className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs"
+            className="control mt-1 font-mono text-xs"
             value={clientSecret}
             onChange={(e) => setClientSecret(e.target.value)}
           />
@@ -76,7 +80,7 @@ export function Config() {
       </Card>
 
       <Card title="Certificados nesta máquina">
-        <ul className="max-h-48 space-y-1 overflow-auto text-sm text-slate-300">
+        <ul className="max-h-48 space-y-1 overflow-auto text-sm text-fg/85">
           {certs.map((c) => (
             <li key={c.id}>{c.subject}</li>
           ))}
@@ -94,7 +98,7 @@ export function Config() {
         <Button variant="secondary" onClick={compararSnapshots}>
           Executar diff
         </Button>
-        {diffMsg && <p className="mt-2 text-sm text-slate-400">{diffMsg}</p>}
+        {diffMsg && <p className="mt-2 text-sm text-muted">{diffMsg}</p>}
       </Card>
     </div>
   );

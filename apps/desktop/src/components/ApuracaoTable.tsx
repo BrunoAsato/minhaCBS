@@ -75,12 +75,12 @@ export function ApuracaoTable({
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-      <div className="overflow-hidden rounded-xl border border-slate-800">
-        <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-4 py-2">
-          <p className="text-sm text-slate-400">{linhas.length} registros</p>
+      <div className="overflow-hidden rounded-xl border border-line">
+        <div className="flex items-center justify-between border-b border-line bg-panel px-4 py-2">
+          <p className="text-sm text-muted">{linhas.length} registros</p>
           <button
             type="button"
-            className="text-sm text-brand-500 hover:underline"
+            className="text-sm font-medium text-brand-400 hover:text-gold-400"
             onClick={exportCsv}
           >
             Exportar CSV
@@ -88,7 +88,7 @@ export function ApuracaoTable({
         </div>
         <div className="max-h-[520px] overflow-auto">
           <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 bg-slate-900 text-slate-400">
+            <thead className="sticky top-0 bg-panel text-muted">
               <tr>
                 <th className="px-3 py-2">PA</th>
                 <th className="px-3 py-2">Chave</th>
@@ -100,7 +100,7 @@ export function ApuracaoTable({
               {linhas.map((l) => (
                 <tr
                   key={`${l.pa}-${l.chave}`}
-                  className="cursor-pointer border-t border-slate-800 hover:bg-slate-900/80"
+                  className="cursor-pointer border-t border-line hover:bg-ink-2/80"
                   onClick={() => setSelected(l)}
                 >
                   <td className="px-3 py-2">{l.pa}</td>
@@ -119,17 +119,17 @@ export function ApuracaoTable({
           </table>
         </div>
       </div>
-      <aside className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-        <h3 className="mb-2 font-semibold">Detalhe</h3>
+      <aside className="rounded-xl border border-line bg-panel/70 p-4">
+        <h3 className="mb-2 font-semibold tracking-tight">Detalhe</h3>
         {!selected && (
-          <p className="text-sm text-slate-500">Selecione uma linha na tabela.</p>
+          <p className="text-sm text-muted">Selecione uma linha na tabela.</p>
         )}
         {selected && (
           <dl className="space-y-2 text-sm">
             <DetailItem label="Origem" value={String(selected.origem)} />
             <DetailItem label="Doc tipo" value={String(selected.documento)} />
             <Badge tone="default">{`PA ${selected.pa}`}</Badge>
-            <pre className="max-h-72 overflow-auto rounded bg-slate-950 p-2 text-xs text-slate-300">
+            <pre className="max-h-72 overflow-auto rounded-lg bg-ink p-2 font-mono text-xs text-fg/80">
               {JSON.stringify(selected.raw, null, 2)}
             </pre>
           </dl>
@@ -142,7 +142,7 @@ export function ApuracaoTable({
 function DetailItem({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-slate-500">{label}</dt>
+      <dt className="text-muted">{label}</dt>
       <dd>{value}</dd>
     </div>
   );

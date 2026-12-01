@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Button, Card } from "@minhacbs/ui";
+import { Button, Card, PageHeader } from "@minhacbs/ui";
 import { useEmpresa } from "../context/EmpresaContext";
 import { api } from "../lib/tauri";
 
@@ -52,21 +52,19 @@ export function Home() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Olá, {empresaAtiva.razaoSocial}</h1>
-          <p className="text-sm text-slate-400">
-            CNPJ base {empresaAtiva.cnpjBase} · dados sincronizados com a Apuração Assistida RF
-          </p>
-        </div>
+      <PageHeader
+        eyebrow="Painel"
+        title={empresaAtiva.razaoSocial}
+        description={`CNPJ base ${empresaAtiva.cnpjBase} · dados sincronizados com a Apuração Assistida RF`}
+      >
         <Button onClick={atualizarTudo}>Atualizar créditos e débitos</Button>
-      </header>
+      </PageHeader>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {quotas.map((q) => (
           <Card key={q.tipoApi} title={q.tipoApi}>
-            <p className="text-3xl font-bold tabular-nums">{q.restante}</p>
-            <p className="text-xs text-slate-500">consultas restantes hoje</p>
+            <p className="font-mono text-3xl font-semibold tabular-nums text-gold-400">{q.restante}</p>
+            <p className="text-xs text-muted">consultas restantes hoje</p>
           </Card>
         ))}
       </div>
@@ -96,7 +94,7 @@ export function Home() {
           title="Sobre a janela de 8 dias"
           subtitle="FAQ oficial Apuração CBS"
         >
-          <p className="text-sm text-slate-300">
+          <p className="text-sm leading-relaxed text-fg/80">
             Cada consulta retorna alterações dos últimos 8 dias desde a última solicitação
             concluída (nos últimos 3 meses). Planeje até 4 consultas por API por dia.
           </p>
@@ -117,7 +115,7 @@ function QuickLinks() {
     <ul className="space-y-2">
       {items.map((i) => (
         <li key={i.to}>
-          <Link className="text-brand-400 hover:underline" to={i.to}>
+          <Link className="font-medium text-brand-400 hover:text-gold-400" to={i.to}>
             {i.label}
           </Link>
         </li>

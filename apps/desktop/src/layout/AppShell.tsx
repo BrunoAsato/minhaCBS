@@ -1,16 +1,33 @@
+import type { ComponentType, SVGProps } from "react";
 import { NavLink, Outlet } from "react-router-dom";
+import {
+  Badge,
+  BrandLockup,
+  IconCollections,
+  IconCredits,
+  IconDarf,
+  IconDebits,
+  IconHome,
+  IconPayments,
+  IconRequests,
+  IconSettings,
+  Spinner,
+} from "@minhacbs/ui";
 import { useEmpresa } from "../context/EmpresaContext";
-import { Badge } from "@minhacbs/ui";
 
-const nav = [
-  { to: "/", label: "Início" },
-  { to: "/creditos", label: "Créditos" },
-  { to: "/debitos", label: "Débitos" },
-  { to: "/pagamentos", label: "Pagamentos" },
-  { to: "/recolhimentos", label: "Recolhimentos" },
-  { to: "/solicitacoes", label: "Solicitações" },
-  { to: "/darf", label: "DARF" },
-  { to: "/config", label: "Configurações" },
+const nav: Array<{
+  to: string;
+  label: string;
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
+}> = [
+  { to: "/", label: "Início", icon: IconHome },
+  { to: "/creditos", label: "Créditos", icon: IconCredits },
+  { to: "/debitos", label: "Débitos", icon: IconDebits },
+  { to: "/pagamentos", label: "Pagamentos", icon: IconPayments },
+  { to: "/recolhimentos", label: "Recolhimentos", icon: IconCollections },
+  { to: "/solicitacoes", label: "Solicitações", icon: IconRequests },
+  { to: "/darf", label: "DARF", icon: IconDarf },
+  { to: "/config", label: "Configurações", icon: IconSettings },
 ];
 
 export function AppShell() {
@@ -18,8 +35,10 @@ export function AppShell() {
 
   if (loading) {
     return (
-      <div className="flex h-full items-center justify-center text-slate-400">
-        Carregando…
+      <div className="flex h-full flex-col items-center justify-center gap-4 text-muted">
+        <BrandLockup size="lg" />
+        <Spinner />
+        <p className="text-sm">Carregando…</p>
       </div>
     );
   }
@@ -30,16 +49,17 @@ export function AppShell() {
 
   return (
     <div className="flex h-full min-h-0">
-      <aside className="flex w-60 shrink-0 flex-col border-r border-slate-800 bg-slate-950 p-4">
+      <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-ink-2/90 p-4 backdrop-blur-xl">
         <div className="mb-6">
-          <p className="text-xs uppercase tracking-wider text-slate-500">minhaCBS</p>
-          <h1 className="text-xl font-bold text-white">Apuração CBS</h1>
-          <Badge tone="ok">Certificado local</Badge>
+          <BrandLockup subtitle="Apuração assistida" />
+          <div className="mt-3">
+            <Badge tone="ok">Certificado local</Badge>
+          </div>
         </div>
-        <label className="mb-4 text-xs text-slate-400">
+        <label className="mb-4 text-xs font-medium text-muted">
           Empresa
           <select
-            className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-2 text-sm"
+            className="control mt-1.5"
             value={empresaAtiva.id}
             onChange={(e) => setEmpresaId(e.target.value)}
           >
@@ -50,20 +70,21 @@ export function AppShell() {
             ))}
           </select>
         </label>
-        <nav className="flex flex-1 flex-col gap-1">
+        <nav className="flex flex-1 flex-col gap-0.5">
           {nav.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.to === "/"}
               className={({ isActive }) =>
-                `rounded-lg px-3 py-2 text-sm transition ${
+                `flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
                   isActive
-                    ? "bg-brand-600/20 text-brand-50"
-                    : "text-slate-400 hover:bg-slate-900 hover:text-slate-100"
+                    ? "bg-brand-500/15 text-brand-100 shadow-[inset_3px_0_0_0_var(--color-gold-500)]"
+                    : "text-muted hover:bg-panel hover:text-fg"
                 }`
               }
             >
+              <item.icon />
               {item.label}
             </NavLink>
           ))}

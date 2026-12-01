@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Card } from "@minhacbs/ui";
+import { Button, Card, PageHeader } from "@minhacbs/ui";
 import { QUOTA_LIMIT_PER_DAY } from "@minhacbs/cbs-client";
 import { api } from "../lib/tauri";
 import { ApuracaoTable } from "./ApuracaoTable";
@@ -57,29 +57,27 @@ export function ConsultaPanel({
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">{titulo}</h1>
-          <p className="text-sm text-slate-400">
-            Janela incremental de até 8 dias desde a última consulta concluída (regra RF).
-          </p>
-        </div>
+      <PageHeader
+        eyebrow="Consulta"
+        title={titulo}
+        description="Janela incremental de até 8 dias desde a última consulta concluída (regra RF)."
+      >
         <Card className="min-w-[200px]">
-          <p className="text-xs text-slate-500">Cota hoje</p>
-          <p className="text-2xl font-semibold tabular-nums">
+          <p className="text-xs text-muted">Cota hoje</p>
+          <p className="font-mono text-2xl font-semibold tabular-nums text-gold-400">
             {quota === null ? "—" : `${quota}/${QUOTA_LIMIT_PER_DAY}`}
           </p>
         </Card>
-      </div>
+      </PageHeader>
 
       <Card>
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={consultar} disabled={loading || quota === 0}>
             {loading ? "Processando…" : "Atualizar apuração"}
           </Button>
-          {eta && <span className="text-sm text-slate-400">{eta}</span>}
+          {eta && <span className="text-sm text-muted">{eta}</span>}
           {tiquete && (
-            <span className="text-xs font-mono text-slate-500">Tíquete: {tiquete}</span>
+            <span className="font-mono text-xs text-muted">Tíquete: {tiquete}</span>
           )}
         </div>
         {quota === 0 && (

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { CertificateInfo } from "@minhacbs/bridge-api";
-import { Button, Card } from "@minhacbs/ui";
+import { Button, Card, PageHeader } from "@minhacbs/ui";
 import { api } from "../lib/tauri";
 import { useEmpresa } from "../context/EmpresaContext";
 
@@ -54,12 +54,16 @@ export function Onboarding() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 py-8">
-      <h1 className="text-2xl font-bold">Configuração inicial</h1>
-      <div className="flex gap-2 text-sm text-slate-400">
+      <PageHeader
+        eyebrow="Onboarding"
+        title="Configuração inicial"
+        description="Certificado local, credenciais da Receita Integra e confirmação."
+      />
+      <div className="flex gap-2 text-sm text-muted">
         {[1, 2, 3].map((s) => (
           <span
             key={s}
-            className={step >= s ? "text-brand-500" : ""}
+            className={step >= s ? "font-semibold text-gold-500" : ""}
           >{`Etapa ${s}`}</span>
         ))}
       </div>
@@ -80,11 +84,11 @@ export function Onboarding() {
                   className={`w-full rounded-lg border p-3 text-left text-sm ${
                     selectedCert?.id === c.id
                       ? "border-brand-500 bg-brand-600/10"
-                      : "border-slate-700 hover:border-slate-500"
+                      : "border-line hover:border-brand-700/60"
                   }`}
                 >
                   <p className="font-medium">{c.subject}</p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-muted">
                     {c.tipo} · {c.cnpj ?? "CNPJ não identificado"}
                   </p>
                 </button>
@@ -104,7 +108,7 @@ export function Onboarding() {
 
       {step === 2 && (
         <Card title="Credenciais Receita Integra" subtitle="Geradas no portal da Receita Federal">
-          <p className="mb-3 text-sm text-slate-400">
+          <p className="mb-3 text-sm text-muted">
             Abra o portal, autentique com o certificado selecionado e use o serviço{" "}
             <em>Gerar Credencial de Acesso para API</em>.
           </p>
@@ -121,7 +125,7 @@ export function Onboarding() {
             <label className="block text-sm">
               Razão social
               <input
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2"
+                className="control mt-1"
                 value={razao}
                 onChange={(e) => setRazao(e.target.value)}
               />
@@ -129,7 +133,7 @@ export function Onboarding() {
             <label className="block text-sm">
               CNPJ base (8 dígitos)
               <input
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 tabular-nums"
+                className="control mt-1 tabular-nums"
                 value={cnpjBase}
                 onChange={(e) => setCnpjBase(e.target.value)}
               />
@@ -137,7 +141,7 @@ export function Onboarding() {
             <label className="block text-sm">
               CNPJ completo (opcional, 14 dígitos)
               <input
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 tabular-nums"
+                className="control mt-1 tabular-nums"
                 value={cnpj14}
                 onChange={(e) => setCnpj14(e.target.value)}
               />
@@ -145,7 +149,7 @@ export function Onboarding() {
             <label className="block text-sm">
               client_id
               <input
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs"
+                className="control mt-1 font-mono text-xs"
                 value={clientId}
                 onChange={(e) => setClientId(e.target.value)}
               />
@@ -154,14 +158,14 @@ export function Onboarding() {
               client_secret
               <input
                 type="password"
-                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs"
+                className="control mt-1 font-mono text-xs"
                 value={clientSecret}
                 onChange={(e) => setClientSecret(e.target.value)}
                 autoComplete="off"
               />
             </label>
           </div>
-          <p className="mt-2 text-xs text-slate-500">
+          <p className="mt-2 text-xs text-muted">
             O secret não é armazenado em texto claro no banco — apenas no cofre do SO.
           </p>
           <div className="mt-4 flex justify-between">
@@ -180,7 +184,7 @@ export function Onboarding() {
 
       {step === 3 && (
         <Card title="Confirmar">
-          <ul className="space-y-2 text-sm text-slate-300">
+          <ul className="space-y-2 text-sm text-fg/85">
             <li>Empresa: {razao}</li>
             <li>CNPJ base: {cnpjBase}</li>
             <li>Certificado: {selectedCert?.subject}</li>
