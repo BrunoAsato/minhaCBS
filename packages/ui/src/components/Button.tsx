@@ -7,7 +7,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants = {
   primary:
-    "bg-gradient-to-b from-brand-400 to-brand-700 text-ink shadow-[0_10px_24px_-10px_rgb(26_155_136_/_0.7)] hover:from-brand-300 hover:to-brand-600",
+    "bg-gradient-to-b from-brand-400 to-brand-700 text-white shadow-[0_10px_24px_-10px_rgb(26_155_136_/_0.7)] hover:from-brand-300 hover:to-brand-600 disabled:cursor-not-allowed",
   secondary:
     "border border-line bg-panel/80 text-fg hover:border-brand-700/50 hover:bg-panel",
   ghost: "text-muted hover:bg-panel hover:text-fg",

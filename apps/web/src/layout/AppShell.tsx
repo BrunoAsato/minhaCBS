@@ -38,9 +38,13 @@ export function AppShell() {
   const [mobileNav, setMobileNav] = useState(false);
   const location = useLocation();
   const isPublic =
-    empresas.length === 0 && publicPaths.has(location.pathname);
+    (empresas.length === 0 && publicPaths.has(location.pathname)) ||
+    location.pathname === "/onboarding";
 
-  if (loading) {
+  const skipLoadingBlock =
+    publicPaths.has(location.pathname) || location.pathname === "/onboarding";
+
+  if (loading && !skipLoadingBlock) {
     return (
       <form
         className="flex h-full flex-col text-muted"
