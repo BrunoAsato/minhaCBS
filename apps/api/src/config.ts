@@ -27,4 +27,7 @@ export const config = {
   jwtSecret: required("SESSION_SECRET", "dev-session-change-me"),
   publicUrl: process.env.PUBLIC_URL ?? "http://localhost:3000",
   webDist: existsSync(webDist) ? webDist : defaultWeb,
+  /** Geração automática de credenciais RF (Playwright no servidor). */
+  rfAutoCredentials:
+    (process.env.RF_AUTO_CREDENTIALS ?? "true").toLowerCase() !== "false",
 };

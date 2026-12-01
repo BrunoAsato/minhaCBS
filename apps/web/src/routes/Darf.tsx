@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Button, Card, PageHeader } from "@minhacbs/ui";
 import { useEmpresa } from "../context/EmpresaContext";
-import { RequireEmpresa } from "../components/RequireEmpresa";
 import { api } from "../lib/api";
 import { formatBRL, onlyDigits } from "../lib/format";
 
@@ -45,9 +44,9 @@ export function Darf() {
   const darf = result?.darf as Record<string, string> | undefined;
   const info = result?.informacoesPagamento as Record<string, number> | undefined;
 
+  if (!empresaAtiva) return null;
+
   return (
-    <RequireEmpresa>
-      {empresaAtiva && (
     <div className="mx-auto max-w-xl space-y-6">
       <PageHeader
         eyebrow="Pagamento"
@@ -133,7 +132,5 @@ export function Darf() {
         </Card>
       )}
     </div>
-      )}
-    </RequireEmpresa>
   );
 }

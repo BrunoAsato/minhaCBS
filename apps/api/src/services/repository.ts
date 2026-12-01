@@ -281,6 +281,51 @@ export async function audit(acao: string, metadata?: Record<string, unknown>) {
   );
 }
 
+export async function updateCertThumbprint(empresaId: string, thumbprint: string) {
+  await query(`UPDATE empresa SET cert_thumbprint = $2 WHERE id = $1`, [
+    empresaId,
+    thumbprint,
+  ]);
+}
+
+export async function setCertificadoServidor(
+  empresaId: string,
+  pfx: Buffer,
+  password: string
+) {
+  const pfxEnc = encryptSecret(pfx.toString("base64"), config.encryptionKey);
+  const passEnc = encryptSecret(password, config.encryptionKey);
+  await query(
+    `UPDATE empresa SET cert_pfx_enc = $2, cert_pass_enc = $3 WHERE id = $1`,
+    [empresaId, pfxEnc, passEnc]
+  );
+  await audit("certificado_armazenado", { empresaId });
+}
+
+export async function getCertificadoServidor(empresaId: string): Promise<{
+  pfx: Buffer;
+  password: string;
+} | null> {
+  const r = await query(
+    `SELECT cert_pfx_enc, cert_pass_enc FROM empresa WHERE id = $1`,
+    [empresaId]
+  );
+  if (!r.rowCount || !r.rows[0].cert_pfx_enc || !r.rows[0].cert_pass_enc) {
+    return null;
+  }
+  const pfxB64 = decryptSecret(r.rows[0].cert_pfx_enc, config.encryptionKey);
+  const password = decryptSecret(r.rows[0].cert_pass_enc, config.encryptionKey);
+  return { pfx: Buffer.from(pfxB64, "base64"), password };
+}
+
+export async function clearCertificadoServidor(empresaId: string) {
+  await query(
+    `UPDATE empresa SET cert_pfx_enc = NULL, cert_pass_enc = NULL WHERE id = $1`,
+    [empresaId]
+  );
+  await audit("certificado_removido", { empresaId });
+}
+
 export async function getEmpresaCnpjBase(empresaId: string): Promise<string> {
   const r = await query(`SELECT cnpj_base FROM empresa WHERE id = $1`, [
     empresaId,

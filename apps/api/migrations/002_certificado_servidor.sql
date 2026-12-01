@@ -1,0 +1,3 @@
+ALTER TABLE empresa
+  ADD COLUMN IF NOT EXISTS cert_pfx_enc TEXT,
+  ADD COLUMN IF NOT EXISTS cert_pass_enc TEXT;

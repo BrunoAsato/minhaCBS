@@ -1,8 +1,14 @@
 import type { FastifyInstance } from "fastify";
 import type { ApiTipo } from "@minhacbs/cbs-client";
 import { podeConsultar } from "@minhacbs/cbs-client";
+import { config } from "./config.js";
 import * as repo from "./services/repository.js";
 import { consultarCbs, darf, getBearerToken } from "./services/orchestrator.js";
+import {
+  assertPfxMatchesCnpjBase,
+  parsePfx,
+} from "./services/pfx.js";
+import { gerarCredencialReceita } from "./services/rfCredentialBot.js";
 
 function asApiTipo(tipo: string): ApiTipo {
   const allowed: ApiTipo[] = [
@@ -17,14 +23,75 @@ function asApiTipo(tipo: string): ApiTipo {
   return tipo as ApiTipo;
 }
 
+async function readCertificadoMultipart(
+  req: { parts: () => AsyncIterableIterator<import("@fastify/multipart").Multipart> },
+  cnpjBaseOpcional?: string
+) {
+  let pfx: Buffer | null = null;
+  let password = "";
+  let nomeCredencial = "";
+  let cnpjBase = cnpjBaseOpcional ?? "";
+
+  for await (const part of req.parts()) {
+    if (part.type === "file" && part.fieldname === "certificado") {
+      const chunks: Buffer[] = [];
+      for await (const c of part.file) chunks.push(c);
+      pfx = Buffer.concat(chunks);
+    } else if (part.type === "field") {
+      const v = String(part.value ?? "");
+      if (part.fieldname === "senha") password = v;
+      if (part.fieldname === "nomeCredencial") nomeCredencial = v;
+      if (part.fieldname === "cnpjBase") cnpjBase = v.replace(/\D/g, "").slice(0, 8);
+    }
+  }
+
+  if (!pfx?.length) throw new Error("Envie o arquivo .pfx ou .p12 no campo certificado.");
+  if (!password) throw new Error("Informe a senha do certificado.");
+
+  const info = parsePfx(pfx, password);
+  if (cnpjBase.length === 8) assertPfxMatchesCnpjBase(info, cnpjBase);
+
+  const nome =
+    nomeCredencial.trim() ||
+    `minhaCBS-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`;
+
+  return { pfx, password, info, nomeCredencial: nome };
+}
+
 export async function registerRoutes(app: FastifyInstance) {
   app.get("/api/health", async () => ({ ok: true, service: "minhacbs-api" }));
 
   app.get("/api/certificates", async () => ({
     items: [],
     message:
-      "Listagem de certificado ICP-Brasil é feita no navegador/desktop local. Na web, use o portal RF com o certificado instalado.",
+      "Na web você pode enviar .pfx ao servidor (modo automático) ou usar certificado local no portal (modo manual).",
   }));
+
+  app.get("/api/rf/capabilities", async () => ({
+    autoCredencial: config.rfAutoCredentials,
+  }));
+
+  app.post("/api/rf/gerar-credencial", async (req) => {
+    if (!config.rfAutoCredentials) {
+      throw new Error(
+        "Geração automática desativada no servidor (RF_AUTO_CREDENTIALS=false)."
+      );
+    }
+    const { pfx, password, info, nomeCredencial } =
+      await readCertificadoMultipart(req);
+    const cred = await gerarCredencialReceita({
+      pfx,
+      passphrase: password,
+      nomeCredencial,
+    });
+    return {
+      ...cred,
+      certThumbprint: info.thumbprint,
+      cnpjRaiz: info.cnpjRaiz,
+      cnpj14: info.cnpj14,
+      certNotAfter: info.notAfter?.toISOString(),
+    };
+  });
 
   app.get("/api/empresas", async () => repo.listEmpresas());
 
@@ -58,6 +125,57 @@ export async function registerRoutes(app: FastifyInstance) {
         body.clientSecret
       );
       return { ok: true };
+    }
+  );
+
+  app.put<{ Params: { id: string } }>(
+    "/api/empresas/:id/certificado",
+    async (req) => {
+      const cnpjBase = await repo.getEmpresaCnpjBase(req.params.id);
+      const { pfx, password, info } = await readCertificadoMultipart(
+        req,
+        cnpjBase
+      );
+      await repo.setCertificadoServidor(req.params.id, pfx, password);
+      await repo.updateCertThumbprint(req.params.id, info.thumbprint);
+      return { ok: true, certThumbprint: info.thumbprint };
+    }
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    "/api/empresas/:id/certificado",
+    async (req) => {
+      await repo.clearCertificadoServidor(req.params.id);
+      return { ok: true };
+    }
+  );
+
+  app.post<{ Params: { id: string } }>(
+    "/api/empresas/:id/credencial/regenerar-automatica",
+    async (req) => {
+      if (!config.rfAutoCredentials) {
+        throw new Error(
+          "Geração automática desativada no servidor (RF_AUTO_CREDENTIALS=false)."
+        );
+      }
+      const stored = await repo.getCertificadoServidor(req.params.id);
+      if (!stored) {
+        throw new Error(
+          "Nenhum certificado armazenado neste servidor. Envie o .pfx em Configurações."
+        );
+      }
+      const nome = `minhaCBS-renov-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`;
+      const cred = await gerarCredencialReceita({
+        pfx: stored.pfx,
+        passphrase: stored.password,
+        nomeCredencial: nome,
+      });
+      await repo.updateCredencial(
+        req.params.id,
+        cred.clientId,
+        cred.clientSecret
+      );
+      return { ok: true, clientId: cred.clientId, portal: cred.portal };
     }
   );
 

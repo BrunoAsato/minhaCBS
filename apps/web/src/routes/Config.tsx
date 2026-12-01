@@ -1,16 +1,19 @@
-import { useEffect, useState } from "react";
-import { Alert, Button, Card, Field, Input, PageHeader } from "@minhacbs/ui";
+import { useEffect, useRef, useState } from "react";
+import { Alert, Button, Card, Field, Input, PageHeader, Spinner } from "@minhacbs/ui";
 import { useEmpresa } from "../context/EmpresaContext";
 import { api } from "../lib/api";
 import { extrairChavesApuracao } from "@minhacbs/cbs-client";
-import { RequireEmpresa } from "../components/RequireEmpresa";
-
 export function Config() {
   const { empresaAtiva } = useEmpresa();
   const [clientId, setClientId] = useState("");
   const [clientSecret, setClientSecret] = useState("");
   const [saved, setSaved] = useState(false);
   const [diffMsg, setDiffMsg] = useState<string | null>(null);
+  const [autoCapable, setAutoCapable] = useState(false);
+  const [certMsg, setCertMsg] = useState<string | null>(null);
+  const [regenLoading, setRegenLoading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [certSenha, setCertSenha] = useState("");
 
   useEffect(() => {
     if (empresaAtiva) {
@@ -18,12 +21,52 @@ export function Config() {
     }
   }, [empresaAtiva?.id]);
 
+  useEffect(() => {
+    api.getRfCapabilities().then(
+      (c) => setAutoCapable(c.autoCredencial),
+      () => setAutoCapable(false)
+    );
+  }, []);
+
   const salvarCredencial = async () => {
     if (!empresaAtiva || !clientSecret) return;
     await api.updateCredencial(empresaAtiva.id, clientId, clientSecret);
     setClientSecret("");
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
+  };
+
+  const enviarCertificado = async () => {
+    if (!empresaAtiva) return;
+    const file = fileRef.current?.files?.[0];
+    if (!file || !certSenha) {
+      setCertMsg("Selecione o .pfx e informe a senha.");
+      return;
+    }
+    setCertMsg(null);
+    try {
+      await api.uploadCertificadoServidor(empresaAtiva.id, file, certSenha);
+      setCertSenha("");
+      if (fileRef.current) fileRef.current.value = "";
+      setCertMsg("Certificado armazenado (cifrado) no servidor.");
+    } catch (e) {
+      setCertMsg(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const regenerarAuto = async () => {
+    if (!empresaAtiva) return;
+    setRegenLoading(true);
+    setCertMsg(null);
+    try {
+      const r = await api.regenerarCredencialAutomatica(empresaAtiva.id);
+      setClientId(r.clientId);
+      setCertMsg(`Credenciais renovadas via ${r.portal}`);
+    } catch (e) {
+      setCertMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setRegenLoading(false);
+    }
   };
 
   const compararSnapshots = async () => {
@@ -45,9 +88,9 @@ export function Config() {
     );
   };
 
+  if (!empresaAtiva) return null;
+
   return (
-    <RequireEmpresa>
-      {empresaAtiva && (
         <div className="mx-auto max-w-2xl space-y-6">
           <PageHeader
             eyebrow="Administração"
@@ -56,9 +99,9 @@ export function Config() {
           />
 
           <Card title="Credenciais Receita Integra">
-            <Alert tone="info" title="Certificado digital">
-              Use o certificado no portal da RF no seu computador. Nunca envie arquivo{" "}
-              <code>.pfx</code> para este servidor.
+            <Alert tone="info" title="Manual ou automático">
+              Você pode atualizar <code>client_id</code>/<code>client_secret</code> manualmente
+              ou, com certificado guardado no servidor, regenerar pelo portal automaticamente.
             </Alert>
             <div className="mt-4 space-y-4">
               <Field label="client_id" htmlFor="cfgClientId">
@@ -84,11 +127,55 @@ export function Config() {
               <Button onClick={salvarCredencial} disabled={!clientSecret}>
                 Salvar credenciais
               </Button>
+              {autoCapable && (
+                <Button variant="secondary" onClick={regenerarAuto} disabled={regenLoading}>
+                  {regenLoading ? (
+                    <span className="inline-flex items-center gap-2">
+                      <Spinner className="size-4 border-2" />
+                      Regenerando…
+                    </span>
+                  ) : (
+                    "Regenerar automaticamente"
+                  )}
+                </Button>
+              )}
               {saved && (
                 <span className="text-sm text-emerald-400">Atualizado com sucesso.</span>
               )}
             </div>
           </Card>
+
+          {autoCapable && (
+            <Card title="Certificado no servidor" subtitle="Opcional — renovação automática">
+              <Alert tone="warn" title="Risco">
+                O arquivo fica cifrado no banco. Envie apenas se confia neste servidor.
+              </Alert>
+              <div className="mt-4 space-y-4">
+                <Field label="Arquivo .pfx / .p12" htmlFor="cfgCert">
+                  <input
+                    ref={fileRef}
+                    id="cfgCert"
+                    type="file"
+                    accept=".pfx,.p12"
+                    className="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-ink file:px-3 file:py-2 file:text-sm file:text-fg"
+                  />
+                </Field>
+                <Field label="Senha do certificado" htmlFor="cfgCertPass">
+                  <Input
+                    id="cfgCertPass"
+                    type="password"
+                    value={certSenha}
+                    onChange={(e) => setCertSenha(e.target.value)}
+                    autoComplete="new-password"
+                  />
+                </Field>
+                <Button variant="secondary" onClick={enviarCertificado}>
+                  Salvar certificado no servidor
+                </Button>
+                {certMsg && <p className="text-sm text-muted">{certMsg}</p>}
+              </div>
+            </Card>
+          )}
 
           <Card title="Portal Receita Federal">
             <Button variant="secondary" onClick={() => api.openPortalRf()}>
@@ -105,7 +192,5 @@ export function Config() {
             )}
           </Card>
         </div>
-      )}
-    </RequireEmpresa>
   );
 }

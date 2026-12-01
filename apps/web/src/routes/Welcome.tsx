@@ -23,8 +23,8 @@ const features = [
     icon: IconQuota,
   },
   {
-    title: "Certificado no seu computador",
-    text: "Autenticação no portal RF. Nenhum upload de arquivo .pfx.",
+    title: "Credenciais RF flexíveis",
+    text: "Modo manual (certificado no PC) ou automático (upload .pfx com geração no portal).",
     icon: IconLock,
   },
   {

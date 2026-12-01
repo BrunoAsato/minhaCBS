@@ -20,6 +20,8 @@ ENV WEB_DIST=/app/apps/web/dist
 ENV RUN_MIGRATIONS=true
 RUN apt-get update && apt-get install -y ca-certificates \
   && rm -rf /var/lib/apt/lists/*
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN cd /app/apps/api && npx playwright install --with-deps chromium
 COPY --from=build /app/node_modules /app/node_modules
 COPY --from=build /app/package.json /app/pnpm-workspace.yaml /app/
 COPY --from=build /app/packages /app/packages

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Badge, Card, PageHeader } from "@minhacbs/ui";
 import { useEmpresa } from "../context/EmpresaContext";
-import { RequireEmpresa } from "../components/RequireEmpresa";
 import { api } from "../lib/api";
 import type { SolicitacaoJob } from "@minhacbs/bridge-api";
 
@@ -22,9 +21,9 @@ export function Solicitacoes() {
     api.listSolicitacoes(empresaAtiva.id).then(setItems);
   }, [empresaAtiva?.id]);
 
+  if (!empresaAtiva) return null;
+
   return (
-    <RequireEmpresa>
-      {empresaAtiva && (
     <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader
         eyebrow="Histórico"
@@ -69,7 +68,5 @@ export function Solicitacoes() {
         </div>
       </Card>
     </div>
-      )}
-    </RequireEmpresa>
   );
 }

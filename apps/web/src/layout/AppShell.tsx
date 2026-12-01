@@ -31,18 +31,15 @@ const nav: Array<{
   { to: "/config", label: "Configurações", icon: IconSettings },
 ];
 
-const publicPaths = new Set(["/", "/onboarding"]);
+const publicPaths = new Set(["/onboarding"]);
 
 export function AppShell() {
   const { empresas, empresaAtiva, setEmpresaId, loading } = useEmpresa();
   const [mobileNav, setMobileNav] = useState(false);
   const location = useLocation();
-  const isPublic =
-    (empresas.length === 0 && publicPaths.has(location.pathname)) ||
-    location.pathname === "/onboarding";
+  const isPublic = publicPaths.has(location.pathname);
 
-  const skipLoadingBlock =
-    publicPaths.has(location.pathname) || location.pathname === "/onboarding";
+  const skipLoadingBlock = publicPaths.has(location.pathname);
 
   if (loading && !skipLoadingBlock) {
     return (
@@ -79,7 +76,7 @@ export function AppShell() {
       <div className="flex min-h-full flex-col">
         <DevBanner />
         <PublicTopBar />
-        <main className="flex-1 p-6">
+        <main className="flex-1">
           <Outlet />
         </main>
       </div>
@@ -160,10 +157,19 @@ export function AppShell() {
 }
 
 function PublicTopBar() {
+  const { empresaAtiva } = useEmpresa();
   return (
     <header className="border-b border-line/80 bg-ink-2/75 px-4 py-3 backdrop-blur-xl">
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
         <BrandLockup size="sm" />
+        {!empresaAtiva && (
+          <NavLink
+            to="/onboarding"
+            className="text-xs font-semibold text-gold-400 hover:text-gold-300"
+          >
+            Cadastro da empresa
+          </NavLink>
+        )}
       </div>
     </header>
   );

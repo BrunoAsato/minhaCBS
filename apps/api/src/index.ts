@@ -1,5 +1,6 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
+import multipart from "@fastify/multipart";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { config } from "./config.js";
@@ -19,6 +20,10 @@ async function bootstrap() {
   await app.register(cors, {
     origin: true,
     credentials: true,
+  });
+
+  await app.register(multipart, {
+    limits: { fileSize: 10 * 1024 * 1024 },
   });
 
   app.setErrorHandler((error, _req, reply) => {
