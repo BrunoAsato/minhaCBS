@@ -24,7 +24,11 @@ Dados tratados: **credenciais Receita Integra**, **certificados A1**, **apuraç�
 
 Opcional:
 
-- `REGISTRATION_OPEN=false` — desliga cadastro público (só login)
+- `REGISTRATION_OPEN` — em produção o padrão é **`false`** (clientes criados em `/admin`)
+- Auditoria de `login_ok`, `login_fail`, `register_*` em `audit_log` (ator `auth`)
+- Senha de conta: ≥12 caracteres, letras **e** números; scrypt N=16384
+- Rate limit extra: consultas CBS (20/h), geração RF automática (3/h)
+- CSP ativa em produção (scripts só do próprio domínio)
 - `TRUST_PROXY=true` (padrão atrás do nginx)
 - `RF_AUTO_CREDENTIALS=false` — desativa Playwright/credencial automática no servidor
 

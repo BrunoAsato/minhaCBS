@@ -1,9 +1,26 @@
 import { randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
-import { promisify } from "node:util";
 import { query } from "../db.js";
 import { config } from "../config.js";
+import { HttpError } from "../http-errors.js";
+import {
+  normalizeAuthEmail,
+  validateAccountPassword,
+} from "../validation.js";
 
-const scryptAsync = promisify(scrypt);
+const SCRYPT_OPTS = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
+
+function scryptAsync(
+  password: string,
+  salt: string,
+  keylen: number
+): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    scrypt(password, salt, keylen, SCRYPT_OPTS, (err, derived) => {
+      if (err) reject(err);
+      else resolve(derived);
+    });
+  });
+}
 
 export type SessionUser = {
   id: string;
@@ -17,14 +34,14 @@ function normalizeEmail(email: string) {
 
 async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16).toString("hex");
-  const derived = (await scryptAsync(password, salt, 64)) as Buffer;
+  const derived = await scryptAsync(password, salt, 64);
   return `scrypt:${salt}:${derived.toString("hex")}`;
 }
 
 async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const [algo, salt, hashHex] = stored.split(":");
   if (algo !== "scrypt" || !salt || !hashHex) return false;
-  const derived = (await scryptAsync(password, salt, 64)) as Buffer;
+  const derived = await scryptAsync(password, salt, 64);
   const expected = Buffer.from(hashHex, "hex");
   if (expected.length !== derived.length) return false;
   return timingSafeEqual(expected, derived);
@@ -35,26 +52,22 @@ function isPlatformAdminEmail(email: string): boolean {
   return config.platformAdminEmails.includes(norm);
 }
 
-export async function registerUser(
+export async function createUser(
   email: string,
-  password: string
+  password: string,
+  opts?: { allowPlatformAdmin?: boolean }
 ): Promise<SessionUser> {
-  const norm = normalizeEmail(email);
-  if (password.length < 12) {
-    throw new Error("A senha deve ter pelo menos 12 caracteres.");
-  }
-  if (password.length > 256) {
-    throw new Error("Senha inválida.");
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(norm)) {
-    throw new Error("E-mail inválido.");
-  }
+  const norm = normalizeAuthEmail(email);
+  validateAccountPassword(password);
   const existing = await query(`SELECT id FROM app_user WHERE email = $1`, [norm]);
-  if (existing.rowCount) throw new Error("Este e-mail já está cadastrado.");
+  if (existing.rowCount) {
+    throw new HttpError(409, "Este e-mail já está cadastrado.");
+  }
 
   const id = randomUUID();
   const passwordHash = await hashPassword(password);
-  const isPlatformAdmin = isPlatformAdminEmail(norm);
+  const isPlatformAdmin =
+    Boolean(opts?.allowPlatformAdmin) && isPlatformAdminEmail(norm);
   await query(
     `INSERT INTO app_user (id, email, password_hash, is_platform_admin)
      VALUES ($1, $2, $3, $4)`,
@@ -63,19 +76,26 @@ export async function registerUser(
   return { id, email: norm, isPlatformAdmin };
 }
 
+export async function registerUser(email: string, password: string) {
+  return createUser(email, password, { allowPlatformAdmin: true });
+}
+
 export async function loginUser(
   email: string,
   password: string
 ): Promise<SessionUser> {
-  const norm = normalizeEmail(email);
+  const norm = normalizeAuthEmail(email);
   const r = await query(
     `SELECT id, email, password_hash, is_platform_admin FROM app_user WHERE email = $1`,
     [norm]
   );
-  if (!r.rowCount) throw new Error("E-mail ou senha incorretos.");
+  if (!r.rowCount) {
+    await scryptAsync(password, randomBytes(16).toString("hex"), 64);
+    throw new HttpError(401, "E-mail ou senha incorretos.");
+  }
   const row = r.rows[0];
   const ok = await verifyPassword(password, row.password_hash);
-  if (!ok) throw new Error("E-mail ou senha incorretos.");
+  if (!ok) throw new HttpError(401, "E-mail ou senha incorretos.");
 
   let isPlatformAdmin = Boolean(row.is_platform_admin);
   if (isPlatformAdminEmail(norm) && !isPlatformAdmin) {
@@ -204,6 +224,28 @@ export async function listEmpresasSemDono(): Promise<EmpresaOrfa[]> {
 }
 
 /** Resumo para dashboard admin */
+export async function adminLinkOrphanEmpresa(userId: string, empresaId: string) {
+  const { assertUuid } = await import("../validation.js");
+  assertUuid(userId, "Utilizador");
+  assertUuid(empresaId, "Empresa");
+
+  const user = await findUserById(userId);
+  if (!user) throw new HttpError(404, "Utilizador não encontrado.");
+
+  const owner = await query(
+    `SELECT 1 FROM user_empresa WHERE empresa_id = $1 LIMIT 1`,
+    [empresaId]
+  );
+  if (owner.rowCount) {
+    throw new HttpError(409, "Esta empresa já tem um utilizador associado.");
+  }
+
+  const exists = await query(`SELECT 1 FROM empresa WHERE id = $1`, [empresaId]);
+  if (!exists.rowCount) throw new HttpError(404, "Empresa não encontrada.");
+
+  await linkUserEmpresa(userId, empresaId);
+}
+
 export async function platformStats() {
   const users = await query(`SELECT COUNT(*)::int AS n FROM app_user`);
   const empresas = await query(`SELECT COUNT(*)::int AS n FROM empresa`);

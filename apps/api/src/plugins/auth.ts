@@ -5,6 +5,7 @@ import { config } from "../config.js";
 import type { SessionUser } from "../services/users.js";
 import { findUserById } from "../services/users.js";
 import { HttpError, forbidden, unauthorized } from "../http-errors.js";
+import { assertUuid } from "../validation.js";
 
 export const SESSION_COOKIE = "minhacbs_session";
 
@@ -30,6 +31,7 @@ export function setSessionCookie(
   app: FastifyInstance,
   user: SessionUser
 ) {
+  clearSessionCookie(reply);
   const token = app.jwt.sign({ sub: user.id });
   reply.setCookie(SESSION_COOKIE, token, {
     path: "/",
@@ -43,6 +45,22 @@ export function setSessionCookie(
 
 export function clearSessionCookie(reply: FastifyReply) {
   reply.clearCookie(SESSION_COOKIE, { path: "/" });
+}
+
+/** Sessão opcional (ex.: logout). */
+export async function loadSessionIfPresent(req: FastifyRequest) {
+  if (req.sessionUser) return;
+  const raw = req.cookies[SESSION_COOKIE];
+  if (!raw) return;
+  try {
+    const unsigned = req.unsignCookie(raw);
+    if (!unsigned.valid || !unsigned.value) return;
+    const decoded = req.server.jwt.verify<{ sub: string }>(unsigned.value);
+    const user = await findUserById(decoded.sub);
+    if (user) req.sessionUser = user;
+  } catch {
+    /* ignorar cookie inválido */
+  }
 }
 
 export async function requireAuth(req: FastifyRequest, _reply: FastifyReply) {
@@ -78,6 +96,7 @@ export async function assertEmpresaAccess(
   req: FastifyRequest,
   empresaId: string
 ) {
+  assertUuid(empresaId, "Empresa");
   if (!req.sessionUser) throw unauthorized();
   const { userCanAccessEmpresa } = await import("../services/users.js");
   const ok = await userCanAccessEmpresa(req.sessionUser, empresaId);

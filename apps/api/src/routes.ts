@@ -19,6 +19,7 @@ import {
   getSolicitacaoEmpresaId,
   linkUserEmpresa,
 } from "./services/users.js";
+import { assertUuid } from "./validation.js";
 
 function asApiTipo(tipo: string): ApiTipo {
   const allowed: ApiTipo[] = [
@@ -87,7 +88,9 @@ export async function registerRoutes(app: FastifyInstance) {
       autoCredencial: config.rfAutoCredentials,
     }));
 
-    api.post("/rf/gerar-credencial", async (req) => {
+    api.post("/rf/gerar-credencial", {
+      config: { rateLimit: { max: 3, timeWindow: "1 hour" } },
+    }, async (req) => {
       if (!config.rfAutoCredentials) {
         throw new Error(
           "Geração automática desativada no servidor (RF_AUTO_CREDENTIALS=false)."
@@ -230,6 +233,7 @@ export async function registerRoutes(app: FastifyInstance) {
     api.get<{ Params: { id: string } }>(
       "/solicitacoes/:id/snapshot",
       async (req) => {
+        assertUuid(req.params.id, "Solicitação");
         const empresaId = await getSolicitacaoEmpresaId(req.params.id);
         if (!empresaId) throw new Error("Snapshot não encontrado");
         await assertEmpresaAccess(req, empresaId);
@@ -270,6 +274,9 @@ export async function registerRoutes(app: FastifyInstance) {
 
     api.post<{ Params: { id: string } }>(
       "/empresas/:id/consultas",
+      {
+        config: { rateLimit: { max: 20, timeWindow: "1 hour" } },
+      },
       async (req) => {
         await assertEmpresaAccess(req, req.params.id);
       const body = req.body as { tipoApi: string };

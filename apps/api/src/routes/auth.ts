@@ -2,11 +2,14 @@ import type { FastifyInstance } from "fastify";
 import { config } from "../config.js";
 import {
   clearSessionCookie,
+  loadSessionIfPresent,
   requireAuth,
   setSessionCookie,
 } from "../plugins/auth.js";
 import { HttpError } from "../http-errors.js";
+import { auditAuthEvent } from "../services/auth-audit.js";
 import { loginUser, registerUser } from "../services/users.js";
+import { normalizeAuthEmail } from "../validation.js";
 
 const authRateLimit = {
   config: {
@@ -26,28 +29,62 @@ export function registerAuthRoutes(app: FastifyInstance) {
       );
     }
     const body = req.body as { email: string; password: string };
-    const user = await registerUser(body.email ?? "", body.password ?? "");
-    setSessionCookie(reply, app, user);
-    return {
-      id: user.id,
-      email: user.email,
-      isPlatformAdmin: user.isPlatformAdmin,
-    };
+    try {
+      const user = await registerUser(body.email ?? "", body.password ?? "");
+      setSessionCookie(reply, app, user);
+      await auditAuthEvent("register_ok", {
+        userId: user.id,
+        email: user.email,
+      });
+      return {
+        id: user.id,
+        email: user.email,
+        isPlatformAdmin: user.isPlatformAdmin,
+      };
+    } catch (e) {
+      let email = "(invalid)";
+      try {
+        email = normalizeAuthEmail(body.email ?? "");
+      } catch {
+        /* noop */
+      }
+      await auditAuthEvent("register_fail", { email });
+      throw e;
+    }
   });
 
   app.post("/api/auth/login", authRateLimit, async (req, reply) => {
     const body = req.body as { email: string; password: string };
-    const user = await loginUser(body.email ?? "", body.password ?? "");
-    setSessionCookie(reply, app, user);
-    return {
-      id: user.id,
-      email: user.email,
-      isPlatformAdmin: user.isPlatformAdmin,
-    };
+    try {
+      const user = await loginUser(body.email ?? "", body.password ?? "");
+      setSessionCookie(reply, app, user);
+      await auditAuthEvent("login_ok", {
+        userId: user.id,
+        email: user.email,
+      });
+      return {
+        id: user.id,
+        email: user.email,
+        isPlatformAdmin: user.isPlatformAdmin,
+      };
+    } catch (e) {
+      let email = "(invalid)";
+      try {
+        email = normalizeAuthEmail(body.email ?? "");
+      } catch {
+        /* noop */
+      }
+      await auditAuthEvent("login_fail", { email });
+      throw e;
+    }
   });
 
-  app.post("/api/auth/logout", authRateLimit, async (_req, reply) => {
+  app.post("/api/auth/logout", authRateLimit, async (req, reply) => {
+    await loadSessionIfPresent(req);
     clearSessionCookie(reply);
+    if (req.sessionUser) {
+      await auditAuthEvent("logout", { userId: req.sessionUser.id });
+    }
     return { ok: true };
   });
 

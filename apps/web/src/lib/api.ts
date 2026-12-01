@@ -108,6 +108,16 @@ export const api = {
       empresasSemDono: number;
     }>("/api/admin/resumo"),
   adminClientes: () => request<AdminClientesResponse>("/api/admin/clientes"),
+  adminCriarCliente: (email: string, password: string) =>
+    request<AuthUser>("/api/admin/clientes", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  adminVincularEmpresa: (empresaId: string, userId: string) =>
+    request<{ ok: boolean }>(`/api/admin/empresas/${empresaId}/vincular`, {
+      method: "POST",
+      body: JSON.stringify({ userId }),
+    }),
   listCertificates: async () => {
     const r = await request<{ items: CertificateInfo[]; message?: string }>(
       "/api/certificates"

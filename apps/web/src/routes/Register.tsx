@@ -48,7 +48,7 @@ export function Register() {
               required
             />
           </Field>
-          <Field label="Senha" htmlFor="regPassword" required hint="Mínimo 12 caracteres.">
+          <Field label="Senha" htmlFor="regPassword" required hint="Mín. 12 caracteres, com letras e números.">
             <Input
               id="regPassword"
               type="password"

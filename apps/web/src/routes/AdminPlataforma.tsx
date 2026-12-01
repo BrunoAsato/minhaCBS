@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Badge, Card, PageHeader, Spinner } from "@minhacbs/ui";
+import { Badge, Button, Card, Field, Input, PageHeader, Spinner } from "@minhacbs/ui";
 import { api, type AdminClientesResponse } from "../lib/api";
 import { maskCnpjBase } from "../lib/format";
 
@@ -13,16 +13,50 @@ export function AdminPlataforma() {
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [novoEmail, setNovoEmail] = useState("");
+  const [novaSenha, setNovaSenha] = useState("");
+  const [adminMsg, setAdminMsg] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const reload = useCallback(() => {
+    return Promise.all([api.adminClientes(), api.adminResumo()]).then(([c, r]) => {
+      setData(c);
+      setResumo(r);
+    });
+  }, []);
 
   useEffect(() => {
-    Promise.all([api.adminClientes(), api.adminResumo()])
-      .then(([c, r]) => {
-        setData(c);
-        setResumo(r);
-      })
+    reload()
       .catch((e) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => setLoading(false));
-  }, []);
+  }, [reload]);
+
+  const criarCliente = async () => {
+    setSaving(true);
+    setAdminMsg(null);
+    try {
+      await api.adminCriarCliente(novoEmail, novaSenha);
+      setNovoEmail("");
+      setNovaSenha("");
+      await reload();
+      setAdminMsg("Cliente criado. Pode entrar em /login com esse e-mail.");
+    } catch (e) {
+      setAdminMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const vincular = async (empresaId: string, userId: string) => {
+    setAdminMsg(null);
+    try {
+      await api.adminVincularEmpresa(empresaId, userId);
+      await reload();
+      setAdminMsg("Empresa vinculada ao cliente.");
+    } catch (e) {
+      setAdminMsg(e instanceof Error ? e.message : String(e));
+    }
+  };
 
   if (loading) {
     return (
@@ -57,6 +91,43 @@ export function AdminPlataforma() {
         </Link>
       </div>
 
+      {adminMsg && (
+        <p className="text-sm text-muted" role="status">
+          {adminMsg}
+        </p>
+      )}
+
+      <Card title="Convidar novo cliente">
+        <p className="mb-4 text-sm text-muted">
+          Cadastro público está desativado em produção. Crie contas aqui (senha com letras e
+          números, mín. 12 caracteres).
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="E-mail" htmlFor="admEmail">
+            <Input
+              id="admEmail"
+              type="email"
+              value={novoEmail}
+              onChange={(e) => setNovoEmail(e.target.value)}
+              autoComplete="off"
+            />
+          </Field>
+          <Field label="Senha inicial" htmlFor="admSenha">
+            <Input
+              id="admSenha"
+              type="password"
+              value={novaSenha}
+              onChange={(e) => setNovaSenha(e.target.value)}
+              autoComplete="new-password"
+              minLength={12}
+            />
+          </Field>
+        </div>
+        <Button className="mt-4" onClick={criarCliente} disabled={saving || !novoEmail || !novaSenha}>
+          Criar cliente
+        </Button>
+      </Card>
+
       {resumo && (
         <dl className="grid gap-3 sm:grid-cols-3">
           <Stat label="Utilizadores" value={String(resumo.totalUsers)} />
@@ -71,10 +142,43 @@ export function AdminPlataforma() {
             Cadastros criados antes da autenticação. Podem ser associados manualmente no banco
             ou recriados pelo cliente.
           </p>
-          <ul className="space-y-2 text-sm">
+          <ul className="space-y-3 text-sm">
             {data.empresasSemDono.map((e) => (
-              <li key={e.id} className="rounded-lg border border-line px-3 py-2">
-                {e.razaoSocial} · {maskCnpjBase(e.cnpjBase)}
+              <li
+                key={e.id}
+                className="flex flex-col gap-2 rounded-lg border border-line px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <span>
+                  {e.razaoSocial} · {maskCnpjBase(e.cnpjBase)}
+                </span>
+                {data.clientes.length > 0 && (
+                  <label className="flex items-center gap-2 text-xs text-muted">
+                    Vincular a
+                    <select
+                      className="rounded-lg border border-line bg-ink px-2 py-1 text-fg"
+                      defaultValue={data.clientes[0]!.id}
+                      id={`vinc-${e.id}`}
+                    >
+                      {data.clientes.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.email}
+                        </option>
+                      ))}
+                    </select>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        const sel = document.getElementById(
+                          `vinc-${e.id}`
+                        ) as HTMLSelectElement | null;
+                        if (sel) void vincular(e.id, sel.value);
+                      }}
+                    >
+                      Vincular
+                    </Button>
+                  </label>
+                )}
               </li>
             ))}
           </ul>
