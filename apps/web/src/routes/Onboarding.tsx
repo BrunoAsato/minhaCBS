@@ -28,7 +28,7 @@ export function Onboarding() {
   const location = useLocation();
   const precisaCadastro =
     (location.state as { reason?: string } | null)?.reason === "identificacao";
-  const { refresh, setEmpresaId } = useEmpresa();
+  const { refresh, setEmpresaId, empresas } = useEmpresa();
   const [step, setStep] = useState(1);
   const [cnpjBase, setCnpjBase] = useState("");
   const [razao, setRazao] = useState("");
@@ -147,7 +147,7 @@ export function Onboarding() {
       if (credMode === "auto" && storeCertOnServer && certFile && certPassword) {
         await api.uploadCertificadoServidor(empresa.id, certFile, certPassword);
       }
-      await refresh();
+      await refresh(empresa.id);
       setEmpresaId(empresa.id);
       navigate("/");
     } catch (e) {
@@ -166,6 +166,32 @@ export function Onboarding() {
       />
 
       <Stepper steps={STEPS} current={step} />
+
+      {empresas.length > 0 && step === 1 && (
+        <Card title="Já existe empresa neste servidor">
+          <p className="mb-4 text-sm text-muted">
+            Para testes E2E ou um novo navegador, escolha explicitamente qual empresa usar.
+            Sem isso, o painel não abre sozinho.
+          </p>
+          <ul className="space-y-2">
+            {empresas.map((e) => (
+              <li key={e.id}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full justify-start text-left"
+                  onClick={() => {
+                    setEmpresaId(e.id);
+                    navigate("/");
+                  }}
+                >
+                  {e.razaoSocial} · {maskCnpjBase(e.cnpjBase)}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       {(precisaCadastro || step === 1) && (
         <Alert tone="warn" title="Acesso ao painel">

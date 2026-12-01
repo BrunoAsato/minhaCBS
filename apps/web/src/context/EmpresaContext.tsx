@@ -13,7 +13,7 @@ interface EmpresaContextValue {
   empresas: Empresa[];
   empresaAtiva: Empresa | null;
   setEmpresaId: (id: string) => void;
-  refresh: () => Promise<void>;
+  refresh: (activeId?: string) => Promise<void>;
   loading: boolean;
 }
 
@@ -26,7 +26,7 @@ export function EmpresaProvider({ children }: { children: ReactNode }) {
   );
   const [loading, setLoading] = useState(true);
 
-  const refresh = async () => {
+  const refresh = async (activeId?: string) => {
     const list = await api.listEmpresas();
     setEmpresas(list);
     if (list.length === 0) {
@@ -34,10 +34,16 @@ export function EmpresaProvider({ children }: { children: ReactNode }) {
       localStorage.removeItem("minhacbs.empresaId");
       return;
     }
-    const valid = empresaId && list.some((e) => e.id === empresaId);
-    if (!valid) {
-      setEmpresaId(list[0]!.id);
+    const currentId =
+      activeId ?? empresaId ?? localStorage.getItem("minhacbs.empresaId");
+    const valid = currentId && list.some((e) => e.id === currentId);
+    if (valid) {
+      if (currentId !== empresaId) setEmpresaId(currentId);
+      return;
     }
+    // Sem seleção explícita (E2E, novo navegador): não vincular à 1ª empresa do servidor.
+    setEmpresaId(null);
+    localStorage.removeItem("minhacbs.empresaId");
   };
 
   useEffect(() => {
