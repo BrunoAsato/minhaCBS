@@ -1,0 +1,39 @@
+# VPS Hostinger (painel Docker): só imagens pré-buildadas — sem `build:` no host.
+# Imagem: GitHub Actions → ghcr.io/brunoasato/minhacbs
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: minhacbs
+      POSTGRES_USER: minhacbs
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - minhacbs_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U minhacbs -d minhacbs"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  app:
+    image: ghcr.io/brunoasato/minhacbs:latest
+    pull_policy: always
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://minhacbs:${POSTGRES_PASSWORD}@postgres:5432/minhacbs
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      SESSION_SECRET: ${SESSION_SECRET}
+      PUBLIC_URL: https://minhacbs.com.br
+      PORT: 3000
+      HOST: 0.0.0.0
+      RUN_MIGRATIONS: "true"
+    ports:
+      - "127.0.0.1:3250:3000"
+
+volumes:
+  minhacbs_pgdata:
