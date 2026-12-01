@@ -168,10 +168,9 @@ export function Onboarding() {
       <Stepper steps={STEPS} current={step} />
 
       {empresas.length > 0 && step === 1 && (
-        <Card title="Já existe empresa neste servidor">
+        <Card title="Suas empresas já cadastradas">
           <p className="mb-4 text-sm text-muted">
-            Para testes E2E ou um novo navegador, escolha explicitamente qual empresa usar.
-            Sem isso, o painel não abre sozinho.
+            Escolha qual empresa abrir neste navegador. Só aparecem empresas vinculadas à sua conta.
           </p>
           <ul className="space-y-2">
             {empresas.map((e) => (

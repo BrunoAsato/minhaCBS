@@ -8,6 +8,26 @@ function restante(count: number) {
   return Math.max(0, QUOTA_LIMIT_PER_DAY - count);
 }
 
+export async function listEmpresasForUser(userId: string) {
+  const r = await query(
+    `SELECT e.id, e.cnpj_base, e.razao_social, e.cnpj_completo, e.cert_thumbprint, e.created_at
+     FROM empresa e
+     INNER JOIN user_empresa ue ON ue.empresa_id = e.id
+     WHERE ue.user_id = $1
+     ORDER BY e.created_at DESC`,
+    [userId]
+  );
+  return r.rows.map((row) => ({
+    id: row.id,
+    cnpjBase: row.cnpj_base,
+    razaoSocial: row.razao_social,
+    cnpjCompleto: row.cnpj_completo,
+    certThumbprint: row.cert_thumbprint,
+    createdAt: row.created_at,
+  }));
+}
+
+/** Apenas administrador da plataforma — visão global legada. */
 export async function listEmpresas() {
   const r = await query(
     `SELECT id, cnpj_base, razao_social, cnpj_completo, cert_thumbprint, created_at

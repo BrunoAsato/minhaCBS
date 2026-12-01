@@ -4,6 +4,7 @@ import multipart from "@fastify/multipart";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { config } from "./config.js";
+import { registerAuth } from "./plugins/auth.js";
 import { registerRoutes } from "./routes.js";
 import { runMigrations } from "./migrate.js";
 
@@ -32,6 +33,7 @@ async function bootstrap() {
     reply.status(400).send({ message });
   });
 
+  await registerAuth(app);
   await registerRoutes(app);
 
   if (existsSync(config.webDist)) {

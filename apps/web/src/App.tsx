@@ -1,10 +1,16 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Spinner } from "@minhacbs/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AuthProvider } from "./context/AuthContext";
 import { EmpresaProvider, useEmpresa } from "./context/EmpresaContext";
 import { AppShell } from "./layout/AppShell";
+import { AuthGate } from "./components/AuthGate";
 import { IdentificacaoGate } from "./components/IdentificacaoGate";
+import { PlatformAdminGate } from "./components/PlatformAdminGate";
+import { Login } from "./routes/Login";
+import { Register } from "./routes/Register";
 import { Onboarding } from "./routes/Onboarding";
+import { AdminPlataforma } from "./routes/AdminPlataforma";
 import { Home } from "./routes/Home";
 import { Creditos } from "./routes/Creditos";
 import { Debitos } from "./routes/Debitos";
@@ -39,26 +45,35 @@ function RootRedirect() {
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <EmpresaProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route element={<AppShell />}>
-              <Route path="/onboarding" element={<Onboarding />} />
-              <Route element={<IdentificacaoGate />}>
-                <Route path="/" element={<RootRedirect />} />
-                <Route path="/creditos" element={<Creditos />} />
-                <Route path="/debitos" element={<Debitos />} />
-                <Route path="/pagamentos" element={<Pagamentos />} />
-                <Route path="/recolhimentos" element={<Recolhimentos />} />
-                <Route path="/solicitacoes" element={<Solicitacoes />} />
-                <Route path="/darf" element={<Darf />} />
-                <Route path="/config" element={<Config />} />
+      <AuthProvider>
+        <EmpresaProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route element={<AppShell />}>
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+                <Route element={<AuthGate />}>
+                  <Route path="/onboarding" element={<Onboarding />} />
+                  <Route element={<PlatformAdminGate />}>
+                    <Route path="/admin" element={<AdminPlataforma />} />
+                  </Route>
+                  <Route element={<IdentificacaoGate />}>
+                    <Route path="/" element={<RootRedirect />} />
+                    <Route path="/creditos" element={<Creditos />} />
+                    <Route path="/debitos" element={<Debitos />} />
+                    <Route path="/pagamentos" element={<Pagamentos />} />
+                    <Route path="/recolhimentos" element={<Recolhimentos />} />
+                    <Route path="/solicitacoes" element={<Solicitacoes />} />
+                    <Route path="/darf" element={<Darf />} />
+                    <Route path="/config" element={<Config />} />
+                  </Route>
+                </Route>
               </Route>
-            </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </BrowserRouter>
-      </EmpresaProvider>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </EmpresaProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

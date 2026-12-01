@@ -26,7 +26,7 @@ O manager da Hostinger baixa só o `docker-compose` quando a URL é um repositó
 1. Faça push na `main` e aguarde o workflow **Publish container image**.
 2. No painel Docker da VPS, crie/atualize o projeto `minhacbs` com a URL:
    `https://raw.githubusercontent.com/BrunoAsato/minhaCBS/main/docker-compose.prod.yml`
-3. Defina as variáveis `POSTGRES_PASSWORD`, `ENCRYPTION_KEY`, `SESSION_SECRET` (mesmo conteúdo de `deploy/.env.prod.local`).
+3. Defina as variáveis `POSTGRES_PASSWORD`, `ENCRYPTION_KEY`, `SESSION_SECRET`, `COOKIE_SECURE=true` e `PLATFORM_ADMIN_EMAILS` (e-mail do desenvolvedor, separado por vírgula se houver mais de um).
 
 ## Deploy manual na VPS (com SSH)
 

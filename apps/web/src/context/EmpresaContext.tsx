@@ -8,6 +8,7 @@ import {
 } from "react";
 import type { Empresa } from "@minhacbs/bridge-api";
 import { api } from "../lib/api";
+import { useAuth } from "./AuthContext";
 
 interface EmpresaContextValue {
   empresas: Empresa[];
@@ -20,6 +21,7 @@ interface EmpresaContextValue {
 const EmpresaContext = createContext<EmpresaContextValue | null>(null);
 
 export function EmpresaProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [empresaId, setEmpresaId] = useState<string | null>(
     localStorage.getItem("minhacbs.empresaId")
@@ -47,10 +49,18 @@ export function EmpresaProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    if (!user) {
+      setEmpresas([]);
+      setEmpresaId(null);
+      localStorage.removeItem("minhacbs.empresaId");
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     refresh()
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => {
     if (empresaId) localStorage.setItem("minhacbs.empresaId", empresaId);

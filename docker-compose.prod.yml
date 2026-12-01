@@ -28,6 +28,8 @@ services:
       DATABASE_URL: postgresql://minhacbs:${POSTGRES_PASSWORD}@postgres:5432/minhacbs
       ENCRYPTION_KEY: ${ENCRYPTION_KEY}
       SESSION_SECRET: ${SESSION_SECRET}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      PLATFORM_ADMIN_EMAILS: ${PLATFORM_ADMIN_EMAILS}
       PUBLIC_URL: https://minhacbs.com.br
       PORT: 3000
       HOST: 0.0.0.0

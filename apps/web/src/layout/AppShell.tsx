@@ -13,6 +13,7 @@ import {
   IconSettings,
   Spinner,
 } from "@minhacbs/ui";
+import { useAuth } from "../context/AuthContext";
 import { useEmpresa } from "../context/EmpresaContext";
 import { DevBanner } from "../components/DevBanner";
 
@@ -31,9 +32,10 @@ const nav: Array<{
   { to: "/config", label: "Configurações", icon: IconSettings },
 ];
 
-const publicPaths = new Set(["/onboarding"]);
+const publicPaths = new Set(["/login", "/register", "/onboarding", "/admin"]);
 
 export function AppShell() {
+  const { user, logout } = useAuth();
   const { empresas, empresaAtiva, setEmpresaId, loading } = useEmpresa();
   const [mobileNav, setMobileNav] = useState(false);
   const location = useLocation();
@@ -144,6 +146,26 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
+        {user?.isPlatformAdmin && (
+          <NavLink
+            to="/admin"
+            className="mt-4 block rounded-xl border border-gold-600/30 bg-gold-900/20 px-3 py-2 text-xs font-semibold text-gold-300 hover:bg-gold-900/35"
+          >
+            Gestão da plataforma
+          </NavLink>
+        )}
+        <div className="mt-4 hidden border-t border-line pt-4 md:block">
+          <p className="truncate text-xs text-muted" title={user?.email}>
+            {user?.email}
+          </p>
+          <button
+            type="button"
+            className="mt-2 text-xs font-semibold text-brand-300 hover:text-brand-200"
+            onClick={() => void logout()}
+          >
+            Sair
+          </button>
+        </div>
         <p className="mt-4 hidden text-[10px] uppercase tracking-[0.18em] text-muted/70 md:block">
           minhacbs.com.br
         </p>
@@ -158,19 +180,62 @@ export function AppShell() {
 
 function PublicTopBar() {
   const { empresaAtiva } = useEmpresa();
+  const { user, logout } = useAuth();
   return (
     <header className="border-b border-line/80 bg-ink-2/75 px-4 py-3 backdrop-blur-xl">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
         <BrandLockup size="sm" />
-        {!empresaAtiva && (
-          <NavLink
-            to="/onboarding"
-            className="text-xs font-semibold text-gold-400 hover:text-gold-300"
-          >
-            Cadastro da empresa
-          </NavLink>
-        )}
+        <PublicNav
+          empresaAtiva={empresaAtiva}
+          user={user}
+          onLogout={() => void logout()}
+        />
       </div>
     </header>
+  );
+}
+
+function PublicNav({
+  empresaAtiva,
+  user,
+  onLogout,
+}: {
+  empresaAtiva: ReturnType<typeof useEmpresa>["empresaAtiva"];
+  user: ReturnType<typeof useAuth>["user"];
+  onLogout: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-3 text-xs">
+      {user?.isPlatformAdmin && (
+        <NavLink to="/admin" className="font-semibold text-gold-400 hover:text-gold-300">
+          Admin
+        </NavLink>
+      )}
+      {user && (
+        <span className="hidden text-muted sm:inline">{user.email}</span>
+      )}
+      {user && (
+        <button
+          type="button"
+          className="font-semibold text-muted hover:text-fg"
+          onClick={onLogout}
+        >
+          Sair
+        </button>
+      )}
+      {!empresaAtiva && user && (
+        <NavLink
+          to="/onboarding"
+          className="font-semibold text-gold-400 hover:text-gold-300"
+        >
+          Cadastro da empresa
+        </NavLink>
+      )}
+      {!user && (
+        <NavLink to="/login" className="font-semibold text-gold-400 hover:text-gold-300">
+          Entrar
+        </NavLink>
+      )}
+    </div>
   );
 }

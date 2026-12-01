@@ -25,6 +25,11 @@ export const config = {
     "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
   ),
   jwtSecret: required("SESSION_SECRET", "dev-session-change-me"),
+  cookieSecure: (process.env.COOKIE_SECURE ?? "false").toLowerCase() === "true",
+  platformAdminEmails: (process.env.PLATFORM_ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean),
   publicUrl: process.env.PUBLIC_URL ?? "http://localhost:3000",
   webDist: existsSync(webDist) ? webDist : defaultWeb,
   /** Geração automática de credenciais RF (Playwright no servidor). */

@@ -50,6 +50,33 @@ async function requestForm<T>(path: string, form: FormData, method = "POST") {
   return data as T;
 }
 
+export type AuthUser = {
+  id: string;
+  email: string;
+  isPlatformAdmin: boolean;
+};
+
+export type AdminClientesResponse = {
+  clientes: Array<{
+    id: string;
+    email: string;
+    createdAt: string;
+    isPlatformAdmin: boolean;
+    empresas: Array<{
+      id: string;
+      razaoSocial: string;
+      cnpjBase: string;
+      createdAt: string;
+    }>;
+  }>;
+  empresasSemDono: Array<{
+    id: string;
+    razaoSocial: string;
+    cnpjBase: string;
+    createdAt: string;
+  }>;
+};
+
 export type GerarCredencialAutoResult = {
   clientId: string;
   clientSecret: string;
@@ -61,6 +88,26 @@ export type GerarCredencialAutoResult = {
 };
 
 export const api = {
+  me: () => request<AuthUser>("/api/auth/me"),
+  login: (email: string, password: string) =>
+    request<AuthUser>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  register: (email: string, password: string) =>
+    request<AuthUser>("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  logout: () =>
+    request<{ ok: boolean }>("/api/auth/logout", { method: "POST" }),
+  adminResumo: () =>
+    request<{
+      totalUsers: number;
+      totalEmpresas: number;
+      empresasSemDono: number;
+    }>("/api/admin/resumo"),
+  adminClientes: () => request<AdminClientesResponse>("/api/admin/clientes"),
   listCertificates: async () => {
     const r = await request<{ items: CertificateInfo[]; message?: string }>(
       "/api/certificates"
