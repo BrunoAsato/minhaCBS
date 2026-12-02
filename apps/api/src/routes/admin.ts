@@ -64,11 +64,15 @@ export function registerAdminRoutes(app: FastifyInstance) {
         const user = await createUser(body.email ?? "", body.password ?? "", {
           allowPlatformAdmin: false,
         });
-        await auditAuthEvent("admin_user_created", {
-          adminId: req.sessionUser!.id,
-          userId: user.id,
-          email: user.email,
-        });
+        await auditAuthEvent(
+          "admin_user_created",
+          {
+            adminId: req.sessionUser!.id,
+            userId: user.id,
+            email: user.email,
+          },
+          req
+        );
         return {
           id: user.id,
           email: user.email,
@@ -83,10 +87,11 @@ export function registerAdminRoutes(app: FastifyInstance) {
           const userId = assertUuid(req.params.userId, "Utilizador");
           const body = req.body as { password: string };
           await adminResetUserPassword(userId, body.password ?? "");
-          await auditAuthEvent("admin_password_reset", {
-            adminId: req.sessionUser!.id,
-            userId,
-          });
+          await auditAuthEvent(
+            "admin_password_reset",
+            { adminId: req.sessionUser!.id, userId },
+            req
+          );
           return { ok: true };
         }
       );
@@ -99,11 +104,11 @@ export function registerAdminRoutes(app: FastifyInstance) {
           const body = req.body as { userId: string };
           const userId = assertUuid(body.userId ?? "", "Utilizador");
           await adminLinkOrphanEmpresa(userId, empresaId);
-          await auditAuthEvent("admin_empresa_vinculada", {
-            adminId: req.sessionUser!.id,
-            userId,
-            empresaId,
-          });
+          await auditAuthEvent(
+            "admin_empresa_vinculada",
+            { adminId: req.sessionUser!.id, userId, empresaId },
+            req
+          );
           return { ok: true };
         }
       );

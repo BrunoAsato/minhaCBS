@@ -20,6 +20,7 @@ import {
   linkUserEmpresa,
 } from "./services/users.js";
 import { assertUuid } from "./validation.js";
+import { auditForRequest } from "./services/request-audit.js";
 
 function asApiTipo(tipo: string): ApiTipo {
   const allowed: ApiTipo[] = [
@@ -130,11 +131,11 @@ export async function registerRoutes(app: FastifyInstance) {
       if (cnpjBase.length !== 8) throw new Error("CNPJ base deve ter 8 dígitos");
       const empresa = await repo.createEmpresa({ ...body, cnpjBase });
       await linkUserEmpresa(req.sessionUser!.id, empresa.id);
-      await repo.audit(
-        "empresa_criada",
-        { empresaId: empresa.id, cnpjBase },
-        req.sessionUser!.id
-      );
+      await auditForRequest(req, "empresa_criada", {
+        empresaId: empresa.id,
+        cnpjBase,
+        razaoSocial: body.razaoSocial.trim(),
+      });
       return empresa;
     });
 
@@ -277,64 +278,132 @@ export async function registerRoutes(app: FastifyInstance) {
       { config: { rateLimit: false } },
       async (req) => {
         await assertEmpresaAccess(req, req.params.id);
-      const body = req.body as { tipoApi: string };
-      const empresaId = req.params.id;
-      const data = repo.hojeLocal();
-      const count = await repo.quotaCount(empresaId, body.tipoApi, data);
-      if (!podeConsultar(count)) {
-        throw new Error(
-          `Cota diária esgotada para ${body.tipoApi} (máximo 4 por dia)`
-        );
-      }
-
-      const meta = await repo.getCredencialMeta(empresaId);
-      const secret = await repo.getClientSecret(empresaId);
-      const token = await getBearerToken(empresaId, meta.clientId, secret);
-      const cnpjBase = await repo.getEmpresaCnpjBase(empresaId);
-      const solId = await repo.insertSolicitacao(
-        empresaId,
-        body.tipoApi,
-        "EM_PROCESSAMENTO"
-      );
-
-      try {
-        const tipo = asApiTipo(body.tipoApi);
-        const result = await consultarCbs(tipo, cnpjBase, token, (status) => {
-          if (status === "EM_PROCESSAMENTO") {
-            void repo.updateSolicitacao(solId, status);
-          }
-        });
-        await repo.incrementQuota(empresaId, body.tipoApi, data);
-        await repo.updateSolicitacao(solId, "CONCLUIDA", {
-          tiquete: result.tiquete,
-        });
-        await repo.saveSnapshot(solId, result.data);
-        await repo.audit("consulta_concluida", {
-          empresaId,
-          tipo: body.tipoApi,
-        });
-        return {
-          solicitacaoId: solId,
-          tiquete: result.tiquete,
-          data: result.data,
-        };
-      } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
-        await repo.updateSolicitacao(solId, "ERRO", {
-          codigoErro: "ERRO",
-          mensagem: msg,
-        });
-        if (msg.toLowerCase().includes("expirad")) {
-          await repo.insertAlerta(
+        const body = req.body as { tipoApi: string };
+        const empresaId = req.params.id;
+        const data = repo.hojeLocal();
+        const count = await repo.quotaCount(empresaId, body.tipoApi, data);
+        if (!podeConsultar(count)) {
+          const msg = `Cota diária esgotada para ${body.tipoApi} (máximo 4 por dia)`;
+          await auditForRequest(req, "consulta_recusada_cota", {
             empresaId,
-            "erro",
-            "Solicitação expirada",
-            msg
-          );
+            tipoApi: body.tipoApi,
+            quotaAntes: count,
+            message: msg,
+          });
+          throw new Error(msg);
         }
-        throw e;
+
+        const meta = await repo.getCredencialMeta(empresaId);
+        const secret = await repo.getClientSecret(empresaId);
+        const token = await getBearerToken(empresaId, meta.clientId, secret);
+        const cnpjBase = await repo.getEmpresaCnpjBase(empresaId);
+        const solId = await repo.insertSolicitacao(
+          empresaId,
+          body.tipoApi,
+          "EM_PROCESSAMENTO"
+        );
+        const started = Date.now();
+
+        await auditForRequest(req, "consulta_iniciada", {
+          empresaId,
+          tipoApi: body.tipoApi,
+          cnpjBase,
+          solicitacaoId: solId,
+          quotaAntes: count,
+        });
+        req.log.info(
+          {
+            empresaId,
+            tipoApi: body.tipoApi,
+            solicitacaoId: solId,
+            userId: req.sessionUser?.id,
+          },
+          "consulta_rf_iniciada"
+        );
+
+        try {
+          const tipo = asApiTipo(body.tipoApi);
+          const result = await consultarCbs(tipo, cnpjBase, token, {
+            onTiquete: (tiquete) => {
+              void repo.updateSolicitacao(solId, "EM_PROCESSAMENTO", {
+                tiquete,
+              });
+            },
+            onPoll: (status) => {
+              req.log.debug(
+                { solicitacaoId: solId, status },
+                "consulta_rf_situacao"
+              );
+              if (status === "EM_PROCESSAMENTO" || status === "PENDENTE") {
+                void repo.updateSolicitacao(solId, status);
+              }
+            },
+          });
+          const durationMs = Date.now() - started;
+          await repo.incrementQuota(empresaId, body.tipoApi, data);
+          await repo.updateSolicitacao(solId, "CONCLUIDA", {
+            tiquete: result.tiquete,
+          });
+          await repo.saveSnapshot(solId, result.data);
+          await auditForRequest(req, "consulta_concluida", {
+            empresaId,
+            tipoApi: body.tipoApi,
+            solicitacaoId: solId,
+            tiquete: result.tiquete,
+            durationMs,
+            cnpjBase,
+          });
+          req.log.info(
+            {
+              empresaId,
+              tipoApi: body.tipoApi,
+              solicitacaoId: solId,
+              tiquete: result.tiquete,
+              durationMs,
+            },
+            "consulta_rf_concluida"
+          );
+          return {
+            solicitacaoId: solId,
+            tiquete: result.tiquete,
+            data: result.data,
+          };
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          const durationMs = Date.now() - started;
+          await repo.updateSolicitacao(solId, "ERRO", {
+            codigoErro: "ERRO",
+            mensagem: msg.slice(0, 4000),
+          });
+          await auditForRequest(req, "consulta_erro", {
+            empresaId,
+            tipoApi: body.tipoApi,
+            solicitacaoId: solId,
+            durationMs,
+            message: msg.slice(0, 500),
+            cnpjBase,
+          });
+          req.log.warn(
+            {
+              empresaId,
+              tipoApi: body.tipoApi,
+              solicitacaoId: solId,
+              durationMs,
+              err: msg,
+            },
+            "consulta_rf_erro"
+          );
+          if (msg.toLowerCase().includes("expirad")) {
+            await repo.insertAlerta(
+              empresaId,
+              "erro",
+              "Solicitação expirada",
+              msg
+            );
+          }
+          throw e;
+        }
       }
-    }
     );
 
     api.post<{ Params: { id: string } }>("/empresas/:id/darf", async (req) => {
@@ -350,16 +419,38 @@ export async function registerRoutes(app: FastifyInstance) {
       const meta = await repo.getCredencialMeta(empresaId);
       const secret = await repo.getClientSecret(empresaId);
       const token = await getBearerToken(empresaId, meta.clientId, secret);
-      return darf(
-        body.modo,
-        body.cnpj14.replace(/\D/g, ""),
-        {
+      const started = Date.now();
+      try {
+        const out = await darf(
+          body.modo,
+          body.cnpj14.replace(/\D/g, ""),
+          {
+            pa: body.pa,
+            opcaoPagamento: body.opcaoPagamento as
+              | "PAGAMENTO_TOTAL"
+              | "PAGAMENTO_PARCIAL",
+            valorDarfParcial: body.valorDarfParcial,
+          },
+          token
+        );
+        await auditForRequest(req, "darf_ok", {
+          empresaId,
+          modo: body.modo,
           pa: body.pa,
-          opcaoPagamento: body.opcaoPagamento as "PAGAMENTO_TOTAL" | "PAGAMENTO_PARCIAL",
-          valorDarfParcial: body.valorDarfParcial,
-        },
-        token
-      );
+          durationMs: Date.now() - started,
+        });
+        return out;
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        await auditForRequest(req, "darf_erro", {
+          empresaId,
+          modo: body.modo,
+          pa: body.pa,
+          durationMs: Date.now() - started,
+          message: msg.slice(0, 500),
+        });
+        throw e;
+      }
     });
   }, { prefix: "/api" });
 }

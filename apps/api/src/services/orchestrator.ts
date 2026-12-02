@@ -27,14 +27,20 @@ export async function getBearerToken(
   return fresh.accessToken;
 }
 
+export type ConsultaCallbacks = {
+  onPoll?: (situacao: string) => void;
+  onTiquete?: (tiquete: string) => void;
+};
+
 export async function consultarCbs(
   tipo: ApiTipo,
   cnpjBase: string,
   token: string,
-  onPoll?: (s: string) => void
+  callbacks?: ConsultaCallbacks
 ) {
   return runAsyncConsulta(tipo, cnpjBase, token, {
-    onPoll: (r: { situacao: string }) => onPoll?.(r.situacao),
+    onPoll: (r) => callbacks?.onPoll?.(r.situacao),
+    onTiquete: callbacks?.onTiquete,
   });
 }
 

@@ -14,6 +14,7 @@ export interface PollOptions {
   initialIntervalMs?: number;
   maxIntervalMs?: number;
   onPoll?: (situacao: SituacaoResponse) => void;
+  onTiquete?: (tiquete: string) => void;
   signal?: AbortSignal;
 }
 
@@ -143,6 +144,7 @@ export async function runAsyncConsulta(
 ): Promise<{ tiquete: string; data: unknown }> {
   const abertura = await abrirSolicitacao(tipo, cnpjBase, accessToken, fetchFn);
   const tiquete = abertura.tiqueteSolicitacao;
+  if (tiquete) options.onTiquete?.(tiquete);
   if (!tiquete) {
     throw new Error(
       abertura.mensagemErro ?? "Resposta sem tiqueteSolicitacao"

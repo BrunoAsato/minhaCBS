@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Alert, Button, Card, PageHeader, Spinner } from "@minhacbs/ui";
 import { QUOTA_LIMIT_PER_DAY } from "@minhacbs/cbs-client";
 import { api } from "../lib/api";
@@ -91,10 +92,17 @@ export function ConsultaPanel({
           </div>
         )}
         {error && (
-          <div className="mt-3">
+          <div className="mt-3 space-y-2">
             <Alert tone="error" title="Falha na consulta">
               {error}
             </Alert>
+            <p className="text-xs text-muted">
+              O detalhe foi gravado em{" "}
+              <Link to="/solicitacoes" className="font-semibold text-brand-400 hover:text-gold-400">
+                Solicitações
+              </Link>
+              . Administradores podem ver o log em Gestão → Auditoria.
+            </p>
           </div>
         )}
         {loading && (

@@ -32,10 +32,11 @@ export function registerAuthRoutes(app: FastifyInstance) {
     try {
       const user = await registerUser(body.email ?? "", body.password ?? "");
       setSessionCookie(reply, app, user);
-      await auditAuthEvent("register_ok", {
-        userId: user.id,
-        email: user.email,
-      });
+      await auditAuthEvent(
+        "register_ok",
+        { userId: user.id, email: user.email },
+        req
+      );
       return {
         id: user.id,
         email: user.email,
@@ -48,7 +49,7 @@ export function registerAuthRoutes(app: FastifyInstance) {
       } catch {
         /* noop */
       }
-      await auditAuthEvent("register_fail", { email });
+      await auditAuthEvent("register_fail", { email }, req);
       throw e;
     }
   });
@@ -58,10 +59,11 @@ export function registerAuthRoutes(app: FastifyInstance) {
     try {
       const user = await loginUser(body.email ?? "", body.password ?? "");
       setSessionCookie(reply, app, user);
-      await auditAuthEvent("login_ok", {
-        userId: user.id,
-        email: user.email,
-      });
+      await auditAuthEvent(
+        "login_ok",
+        { userId: user.id, email: user.email },
+        req
+      );
       return {
         id: user.id,
         email: user.email,
@@ -74,7 +76,7 @@ export function registerAuthRoutes(app: FastifyInstance) {
       } catch {
         /* noop */
       }
-      await auditAuthEvent("login_fail", { email });
+      await auditAuthEvent("login_fail", { email }, req);
       throw e;
     }
   });
@@ -83,7 +85,11 @@ export function registerAuthRoutes(app: FastifyInstance) {
     await loadSessionIfPresent(req);
     clearSessionCookie(reply);
     if (req.sessionUser) {
-      await auditAuthEvent("logout", { userId: req.sessionUser.id });
+      await auditAuthEvent(
+        "logout",
+        { userId: req.sessionUser.id, email: req.sessionUser.email },
+        req
+      );
     }
     return { ok: true };
   });

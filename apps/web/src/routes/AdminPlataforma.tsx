@@ -12,6 +12,10 @@ import {
 } from "@minhacbs/ui";
 import { api, type AdminClientesResponse } from "../lib/api";
 import { maskCnpjBase } from "../lib/format";
+import {
+  describeAuditoriaMetadata,
+  labelAuditoriaAcao,
+} from "../lib/audit-labels";
 
 type Tab = "visao" | "clientes" | "empresas" | "auditoria" | "sistema";
 
@@ -390,7 +394,10 @@ export function AdminPlataforma() {
       )}
 
       {tab === "auditoria" && (
-        <Card title="Eventos recentes" subtitle="Log de autenticação e ações administrativas">
+        <Card
+          title="Eventos recentes"
+          subtitle="Login, consultas CBS, DARF e ações de administração — com duração, tíquete e mensagens de erro"
+        >
           <div className="max-h-[28rem] overflow-y-auto">
             <table className="w-full text-left text-xs">
               <thead className="sticky top-0 bg-ink-2">
@@ -407,10 +414,14 @@ export function AdminPlataforma() {
                     <td className="py-2 pr-2 whitespace-nowrap text-muted tabular-nums">
                       {new Date(row.createdAt).toLocaleString("pt-BR")}
                     </td>
-                    <td className="py-2 pr-2 font-mono text-muted">{row.actor}</td>
-                    <td className="py-2 pr-2 text-fg">{row.acao}</td>
-                    <td className="py-2 font-mono text-[10px] text-muted break-all">
-                      {row.metadata ? JSON.stringify(row.metadata) : "—"}
+                    <td className="py-2 pr-2 text-muted" title={row.actor}>
+                      {row.actor}
+                    </td>
+                    <td className="py-2 pr-2 text-fg" title={row.acao}>
+                      {labelAuditoriaAcao(row.acao)}
+                    </td>
+                    <td className="py-2 text-xs text-muted leading-relaxed">
+                      {describeAuditoriaMetadata(row.acao, row.metadata)}
                     </td>
                   </tr>
                 ))}
