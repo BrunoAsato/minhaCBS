@@ -22,12 +22,29 @@ async function request<T>(
     },
     credentials: "include",
   });
-  const data = await res.json().catch(() => ({}));
+  const rawText = await res.text();
+  let data: Record<string, unknown> = {};
+  if (rawText) {
+    try {
+      data = JSON.parse(rawText) as Record<string, unknown>;
+    } catch {
+      if (!res.ok) {
+        throw new Error(
+          res.status === 429
+            ? "Muitas requisições em sequência. Aguarde cerca de 1 minuto e tente novamente."
+            : rawText.slice(0, 240) || `HTTP ${res.status}`
+        );
+      }
+      throw new Error(`Resposta inválida do servidor (${res.status}).`);
+    }
+  }
   if (!res.ok) {
     throw new Error(
-      (data as { message?: string; error?: string }).message ??
-        (data as { error?: string }).error ??
-        `HTTP ${res.status}`
+      (data.message as string | undefined) ??
+        (data.error as string | undefined) ??
+        (res.status === 429
+          ? "Muitas requisições em sequência. Aguarde cerca de 1 minuto e tente novamente."
+          : `HTTP ${res.status}`)
     );
   }
   return data as T;

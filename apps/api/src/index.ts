@@ -11,6 +11,7 @@ import { registerAuth } from "./plugins/auth.js";
 import { registerRoutes } from "./routes.js";
 import { runMigrations } from "./migrate.js";
 import { validateProductionSecurity } from "./security/validate-production.js";
+import { SESSION_COOKIE } from "./plugins/auth.js";
 
 async function bootstrap() {
   validateProductionSecurity();
@@ -34,6 +35,8 @@ async function bootstrap() {
     bodyLimit: 256 * 1024,
   });
 
+  await registerAuth(app);
+
   await app.register(helmet, {
     contentSecurityPolicy: config.isProduction
       ? {
@@ -56,9 +59,23 @@ async function bootstrap() {
 
   await app.register(rateLimit, {
     global: true,
-    max: config.isProduction ? 120 : 300,
+    max: config.isProduction ? 400 : 600,
     timeWindow: "1 minute",
-    ban: 3,
+    keyGenerator: (req) => {
+      const raw = req.cookies[SESSION_COOKIE];
+      if (raw) {
+        try {
+          const unsigned = req.unsignCookie(raw);
+          if (unsigned.valid && unsigned.value) {
+            const decoded = req.server.jwt.verify<{ sub: string }>(unsigned.value);
+            return `user:${decoded.sub}`;
+          }
+        } catch {
+          /* cookie inválido — cai no IP */
+        }
+      }
+      return req.ip;
+    },
     allowList: (req) => req.url === "/api/health",
   });
 
@@ -104,7 +121,6 @@ async function bootstrap() {
     if (!reply.sent) reply.status(status).send({ message });
   });
 
-  await registerAuth(app);
   await registerRoutes(app);
 
   if (existsSync(config.webDist)) {

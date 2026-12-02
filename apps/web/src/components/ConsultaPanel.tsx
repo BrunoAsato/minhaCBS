@@ -106,7 +106,15 @@ export function ConsultaPanel({
       </Card>
 
       {data !== null ? (
-        <ApuracaoTable data={data} modo={modoTabela} />
+        tipoApi === "pagamentos" || tipoApi === "recolhimentos" ? (
+          <Card title="Retorno da consulta">
+            <pre className="max-h-[520px] overflow-auto rounded-lg bg-ink p-3 font-mono text-xs text-fg/90">
+              {JSON.stringify(data, null, 2)}
+            </pre>
+          </Card>
+        ) : (
+          <ApuracaoTable data={data} modo={modoTabela} />
+        )
       ) : !loading ? (
         <Card subtitle="Sem dados na tela">
           <p className="text-sm text-muted">

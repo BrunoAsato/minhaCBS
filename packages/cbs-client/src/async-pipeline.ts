@@ -5,6 +5,7 @@ import type {
   SolicitacaoAbertura,
 } from "./types.js";
 import { RF_API_BASE } from "./types.js";
+import { readJsonResponse } from "./json-body.js";
 
 const DEFAULT_POLL_MS = 5_000;
 const MAX_POLL_MS = 120_000;
@@ -32,7 +33,7 @@ export async function abrirSolicitacao(
     body: JSON.stringify({ urlRetorno: "" }),
   });
 
-  const body = (await res.json()) as SolicitacaoAbertura;
+  const body = (await readJsonResponse(res)) as SolicitacaoAbertura;
   if (!res.ok) {
     throw new Error(
       body.mensagemErro ?? body.codigoErro ?? `Erro HTTP ${res.status}`
@@ -53,7 +54,7 @@ export async function consultarSituacao(
       Accept: "application/json",
     },
   });
-  const body = (await res.json()) as SituacaoResponse;
+  const body = (await readJsonResponse(res)) as SituacaoResponse;
   if (!res.ok) {
     throw new Error(body.mensagemErro ?? `Erro HTTP ${res.status}`);
   }
@@ -72,7 +73,7 @@ export async function obterDownload(
       Accept: "application/json",
     },
   });
-  const body = (await res.json()) as DownloadResponse & {
+  const body = (await readJsonResponse(res)) as DownloadResponse & {
     codigoErro?: string;
     mensagemErro?: string;
   };
@@ -90,7 +91,7 @@ export async function baixarJsonUrlAssinada(
   if (!res.ok) {
     throw new Error(`Falha no download do arquivo (${res.status})`);
   }
-  return res.json();
+  return readJsonResponse(res);
 }
 
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
