@@ -79,7 +79,7 @@ export function registerAuthRoutes(app: FastifyInstance) {
     }
   });
 
-  app.post("/api/auth/logout", authRateLimit, async (req, reply) => {
+  app.post("/api/auth/logout", async (req, reply) => {
     await loadSessionIfPresent(req);
     clearSessionCookie(reply);
     if (req.sessionUser) {

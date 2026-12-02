@@ -46,9 +46,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
-    await api.logout();
+    try {
+      await api.logout();
+    } catch (e) {
+      console.error(e);
+    }
     setUser(null);
     localStorage.removeItem("minhacbs.empresaId");
+    if (typeof window !== "undefined" && window.location.pathname !== "/login") {
+      window.location.assign("/login");
+    }
   };
 
   return (

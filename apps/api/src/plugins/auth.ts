@@ -44,7 +44,13 @@ export function setSessionCookie(
 }
 
 export function clearSessionCookie(reply: FastifyReply) {
-  reply.clearCookie(SESSION_COOKIE, { path: "/" });
+  reply.clearCookie(SESSION_COOKIE, {
+    path: "/",
+    httpOnly: true,
+    sameSite: config.cookieSecure ? "strict" : "lax",
+    secure: config.cookieSecure,
+    signed: true,
+  });
 }
 
 /** Sessão opcional (ex.: logout). */

@@ -181,6 +181,7 @@ export function Onboarding() {
                   className="w-full justify-start text-left"
                   onClick={() => {
                     setEmpresaId(e.id);
+                    localStorage.setItem("minhacbs.empresaId", e.id);
                     navigate("/");
                   }}
                 >

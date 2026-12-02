@@ -21,7 +21,7 @@ interface EmpresaContextValue {
 const EmpresaContext = createContext<EmpresaContextValue | null>(null);
 
 export function EmpresaProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [empresaId, setEmpresaId] = useState<string | null>(
     localStorage.getItem("minhacbs.empresaId")
@@ -43,12 +43,19 @@ export function EmpresaProvider({ children }: { children: ReactNode }) {
       if (currentId !== empresaId) setEmpresaId(currentId);
       return;
     }
-    // Sem seleção explícita (E2E, novo navegador): não vincular à 1ª empresa do servidor.
+    if (list.length === 1) {
+      const onlyId = list[0].id;
+      setEmpresaId(onlyId);
+      localStorage.setItem("minhacbs.empresaId", onlyId);
+      return;
+    }
+    // Várias empresas: exige escolha explícita (ex. onboarding / seletor lateral).
     setEmpresaId(null);
     localStorage.removeItem("minhacbs.empresaId");
   };
 
   useEffect(() => {
+    if (authLoading) return;
     if (!user) {
       setEmpresas([]);
       setEmpresaId(null);
@@ -60,7 +67,7 @@ export function EmpresaProvider({ children }: { children: ReactNode }) {
     refresh()
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [user?.id]);
+  }, [user?.id, authLoading]);
 
   useEffect(() => {
     if (empresaId) localStorage.setItem("minhacbs.empresaId", empresaId);
