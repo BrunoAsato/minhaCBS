@@ -10,6 +10,13 @@ export interface TokenCache {
 /** Margem antes do vencimento (5 min), conforme plano. */
 const REFRESH_SKEW_MS = 5 * 60 * 1000;
 
+export const RF_TOKEN_TIMEOUT_MS = 20_000;
+
+export type TokenFetchOptions = {
+  timeoutMs?: number;
+  fetchFn?: typeof fetch;
+};
+
 export function isTokenValid(cache: TokenCache | null, now = Date.now()): boolean {
   if (!cache) return false;
   return now < cache.expiresAtMs - REFRESH_SKEW_MS;
@@ -84,24 +91,45 @@ export function explainOAuthTokenError(status: number, bodyText: string): string
   return `Falha ao obter token OAuth (${status}): ${tail || bodyText.slice(0, 240)}`;
 }
 
+function tokenFetchSignal(timeoutMs: number): AbortSignal | undefined {
+  if (typeof AbortSignal !== "undefined" && "timeout" in AbortSignal) {
+    return AbortSignal.timeout(timeoutMs);
+  }
+  return undefined;
+}
+
 export async function fetchClientCredentialsToken(
   clientId: string,
   clientSecret: string,
-  fetchFn: typeof fetch = fetch
+  options: TokenFetchOptions = {}
 ): Promise<TokenCache> {
+  const fetchFn = options.fetchFn ?? fetch;
+  const timeoutMs = options.timeoutMs ?? RF_TOKEN_TIMEOUT_MS;
   const { clientId: id, clientSecret: secret } = normalizeRfCredentials(
     clientId,
     clientSecret
   );
   const basic = basicAuthHeader(id, secret);
-  const res = await fetchFn(RF_TOKEN_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Basic ${basic}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: new URLSearchParams({ grant_type: "client_credentials" }),
-  });
+  let res: Response;
+  try {
+    res = await fetchFn(RF_TOKEN_URL, {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${basic}`,
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({ grant_type: "client_credentials" }),
+      signal: tokenFetchSignal(timeoutMs),
+    });
+  } catch (e) {
+    const name = e instanceof Error ? e.name : "";
+    if (name === "TimeoutError" || name === "AbortError") {
+      throw new Error(
+        `Timeout ao contactar a Receita Federal (${Math.round(timeoutMs / 1000)}s). Tente novamente.`
+      );
+    }
+  throw e instanceof Error ? e : new Error(String(e));
+  }
 
   const text = await res.text();
   if (!res.ok) {

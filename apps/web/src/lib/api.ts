@@ -25,6 +25,13 @@ async function request<T>(
   const rawText = await res.text();
   let data: Record<string, unknown> = {};
   if (rawText) {
+    if (rawText.trimStart().startsWith("<")) {
+      throw new Error(
+        res.status === 502 || res.status === 503
+          ? "Servidor temporariamente indisponível (manutenção ou reinício). Aguarde ~1 minuto e tente novamente."
+          : `Resposta inesperada do servidor (HTTP ${res.status}).`
+      );
+    }
     try {
       data = JSON.parse(rawText) as Record<string, unknown>;
     } catch {

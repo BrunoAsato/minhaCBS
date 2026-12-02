@@ -40,7 +40,9 @@ export async function getBearerToken(
     );
   }
 
-  const fresh = await fetchClientCredentialsToken(clientId, clientSecret);
+  const fresh = await fetchClientCredentialsToken(clientId, clientSecret, {
+    timeoutMs: 20_000,
+  });
   tokenByEmpresa.set(empresaId, fresh);
   tokenFetchTimes.set(empresaId, [...recent, now]);
   return fresh.accessToken;
@@ -49,9 +51,12 @@ export async function getBearerToken(
 /** Valida credenciais sem usar cache (teste em Configurações). */
 export async function probeOAuthToken(
   clientId: string,
-  clientSecret: string
+  clientSecret: string,
+  timeoutMs = 15_000
 ): Promise<{ expiresInSec: number }> {
-  const fresh = await fetchClientCredentialsToken(clientId, clientSecret);
+  const fresh = await fetchClientCredentialsToken(clientId, clientSecret, {
+    timeoutMs,
+  });
   const expiresInSec = Math.max(
     0,
     Math.floor((fresh.expiresAtMs - Date.now()) / 1000)

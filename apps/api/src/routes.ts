@@ -171,16 +171,24 @@ export async function registerRoutes(app: FastifyInstance) {
 
     api.put<{ Params: { id: string } }>(
       "/empresas/:id/credencial",
-      async (req) => {
+      async (req, reply) => {
         await assertEmpresaAccess(req, req.params.id);
         const empresaId = req.params.id;
         const body = req.body as { clientId: string; clientSecret: string };
         const creds = parseRfCreds(body.clientId, body.clientSecret);
-        await repo.updateCredencial(
-          empresaId,
-          creds.clientId,
-          creds.clientSecret
-        );
+        try {
+          await repo.updateCredencial(
+            empresaId,
+            creds.clientId,
+            creds.clientSecret
+          );
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          throw new HttpError(
+            503,
+            `Não foi possível gravar as credenciais agora (${msg}). Se acabou de atualizar o site, aguarde 1 minuto e tente outra vez.`
+          );
+        }
         invalidateTokenCache(empresaId);
         let oauth: {
           tested: boolean;
@@ -191,7 +199,8 @@ export async function registerRoutes(app: FastifyInstance) {
         try {
           const probe = await probeOAuthToken(
             creds.clientId,
-            creds.clientSecret
+            creds.clientSecret,
+            12_000
           );
           oauth = { tested: true, ok: true, expiresInSec: probe.expiresInSec };
           await auditForRequest(req, "oauth_validacao_ok", {
@@ -206,7 +215,12 @@ export async function registerRoutes(app: FastifyInstance) {
             message: msg.slice(0, 500),
           });
         }
-        return { ok: true, clientId: creds.clientId, oauth };
+        return reply.send({
+          ok: true,
+          saved: true,
+          clientId: creds.clientId,
+          oauth,
+        });
       }
     );
 

@@ -35,11 +35,18 @@ export function Config() {
     if (!empresaAtiva || !clientSecret) return;
     setOauthMsg(null);
     setOauthOk(null);
-    const res = await api.updateCredencial(
-      empresaAtiva.id,
-      clientId.trim(),
-      clientSecret.trim()
-    );
+    let res: Awaited<ReturnType<typeof api.updateCredencial>>;
+    try {
+      res = await api.updateCredencial(
+        empresaAtiva.id,
+        clientId.trim(),
+        clientSecret.trim()
+      );
+    } catch (e) {
+      setOauthOk(false);
+      setOauthMsg(e instanceof Error ? e.message : String(e));
+      return;
+    }
     setClientId(res.clientId);
     setClientSecret("");
     setSaved(true);
