@@ -225,10 +225,24 @@ export const api = {
   getCredencial: (empresaId: string) =>
     request<CredencialMeta>(`/api/empresas/${empresaId}/credencial`),
   updateCredencial: (empresaId: string, clientId: string, clientSecret: string) =>
-    request<void>(`/api/empresas/${empresaId}/credencial`, {
+    request<{
+      ok: boolean;
+      clientId: string;
+      oauth?: {
+        tested: boolean;
+        ok: boolean;
+        expiresInSec?: number;
+        error?: string;
+      };
+    }>(`/api/empresas/${empresaId}/credencial`, {
       method: "PUT",
       body: JSON.stringify({ clientId, clientSecret }),
     }),
+  validarCredencialOAuth: (empresaId: string) =>
+    request<{ ok: boolean; expiresInSec: number }>(
+      `/api/empresas/${empresaId}/credencial/validar`,
+      { method: "POST" }
+    ),
   getQuotas: (empresaId: string) =>
     request<QuotaInfo[]>(`/api/empresas/${empresaId}/quotas`),
   iniciarConsulta: (empresaId: string, tipoApi: string) =>

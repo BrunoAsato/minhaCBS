@@ -3,7 +3,15 @@ import type { ApiTipo } from "@minhacbs/cbs-client";
 import { podeConsultar } from "@minhacbs/cbs-client";
 import { config } from "./config.js";
 import * as repo from "./services/repository.js";
-import { consultarCbs, darf, getBearerToken } from "./services/orchestrator.js";
+import {
+  consultarCbs,
+  darf,
+  getBearerToken,
+  invalidateTokenCache,
+  probeOAuthToken,
+} from "./services/orchestrator.js";
+import { normalizeRfCredentials } from "@minhacbs/cbs-client";
+import { HttpError } from "./http-errors.js";
 import {
   assertPfxMatchesCnpjBase,
   parsePfx,
@@ -21,6 +29,14 @@ import {
 } from "./services/users.js";
 import { assertUuid } from "./validation.js";
 import { auditForRequest } from "./services/request-audit.js";
+
+function parseRfCreds(clientId: string, clientSecret: string) {
+  try {
+    return normalizeRfCredentials(clientId, clientSecret);
+  } catch (e) {
+    throw new HttpError(400, e instanceof Error ? e.message : String(e));
+  }
+}
 
 function asApiTipo(tipo: string): ApiTipo {
   const allowed: ApiTipo[] = [
@@ -129,7 +145,13 @@ export async function registerRoutes(app: FastifyInstance) {
       };
       const cnpjBase = body.cnpjBase.replace(/\D/g, "").slice(0, 8);
       if (cnpjBase.length !== 8) throw new Error("CNPJ base deve ter 8 dígitos");
-      const empresa = await repo.createEmpresa({ ...body, cnpjBase });
+      const creds = parseRfCreds(body.clientId, body.clientSecret);
+      const empresa = await repo.createEmpresa({
+        ...body,
+        cnpjBase,
+        clientId: creds.clientId,
+        clientSecret: creds.clientSecret,
+      });
       await linkUserEmpresa(req.sessionUser!.id, empresa.id);
       await auditForRequest(req, "empresa_criada", {
         empresaId: empresa.id,
@@ -151,13 +173,66 @@ export async function registerRoutes(app: FastifyInstance) {
       "/empresas/:id/credencial",
       async (req) => {
         await assertEmpresaAccess(req, req.params.id);
+        const empresaId = req.params.id;
         const body = req.body as { clientId: string; clientSecret: string };
+        const creds = parseRfCreds(body.clientId, body.clientSecret);
         await repo.updateCredencial(
-          req.params.id,
-          body.clientId,
-          body.clientSecret
+          empresaId,
+          creds.clientId,
+          creds.clientSecret
         );
-        return { ok: true };
+        invalidateTokenCache(empresaId);
+        let oauth: {
+          tested: boolean;
+          ok: boolean;
+          expiresInSec?: number;
+          error?: string;
+        } = { tested: true, ok: false };
+        try {
+          const probe = await probeOAuthToken(
+            creds.clientId,
+            creds.clientSecret
+          );
+          oauth = { tested: true, ok: true, expiresInSec: probe.expiresInSec };
+          await auditForRequest(req, "oauth_validacao_ok", {
+            empresaId,
+            expiresInSec: probe.expiresInSec,
+          });
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          oauth = { tested: true, ok: false, error: msg };
+          await auditForRequest(req, "oauth_validacao_falha", {
+            empresaId,
+            message: msg.slice(0, 500),
+          });
+        }
+        return { ok: true, clientId: creds.clientId, oauth };
+      }
+    );
+
+    api.post<{ Params: { id: string } }>(
+      "/empresas/:id/credencial/validar",
+      async (req) => {
+        await assertEmpresaAccess(req, req.params.id);
+        const empresaId = req.params.id;
+        const meta = await repo.getCredencialMeta(empresaId);
+        const secret = await repo.getClientSecret(empresaId);
+        invalidateTokenCache(empresaId);
+        try {
+          const probe = await probeOAuthToken(meta.clientId, secret);
+          await auditForRequest(req, "oauth_validacao_ok", {
+            empresaId,
+            expiresInSec: probe.expiresInSec,
+          });
+          return { ok: true, expiresInSec: probe.expiresInSec };
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          await auditForRequest(req, "oauth_validacao_falha", {
+            empresaId,
+            message: msg.slice(0, 500),
+          });
+          throw new HttpError(400, msg);
+        }
       }
     );
 
@@ -206,12 +281,14 @@ export async function registerRoutes(app: FastifyInstance) {
           passphrase: stored.password,
           nomeCredencial: nome,
         });
+        const creds = parseRfCreds(cred.clientId, cred.clientSecret);
         await repo.updateCredencial(
           req.params.id,
-          cred.clientId,
-          cred.clientSecret
+          creds.clientId,
+          creds.clientSecret
         );
-        return { ok: true, clientId: cred.clientId, portal: cred.portal };
+        invalidateTokenCache(req.params.id);
+        return { ok: true, clientId: creds.clientId, portal: cred.portal };
       }
     );
 

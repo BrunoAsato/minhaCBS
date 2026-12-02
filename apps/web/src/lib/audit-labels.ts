@@ -18,6 +18,8 @@ const ACAO_LABELS: Record<string, string> = {
   consulta_recusada_cota: "Consulta bloqueada (cota diária)",
   darf_ok: "DARF gerado",
   darf_erro: "DARF com erro",
+  oauth_validacao_ok: "Token OAuth obtido (teste)",
+  oauth_validacao_falha: "Falha ao testar token OAuth",
 };
 
 export function labelAuditoriaAcao(acao: string): string {

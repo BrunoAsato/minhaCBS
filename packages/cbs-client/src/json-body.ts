@@ -46,6 +46,9 @@ export function parseJsonText(text: string): unknown {
 }
 
 export async function readJsonResponse(res: Response): Promise<unknown> {
-  const text = await res.text();
-  return parseJsonText(text);
+  if (typeof res.text === "function") {
+    const text = await res.text();
+    return parseJsonText(text);
+  }
+  return res.json();
 }

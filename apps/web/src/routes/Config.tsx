@@ -14,6 +14,9 @@ export function Config() {
   const [regenLoading, setRegenLoading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [certSenha, setCertSenha] = useState("");
+  const [oauthMsg, setOauthMsg] = useState<string | null>(null);
+  const [oauthOk, setOauthOk] = useState<boolean | null>(null);
+  const [testandoOAuth, setTestandoOAuth] = useState(false);
 
   useEffect(() => {
     if (empresaAtiva) {
@@ -30,10 +33,44 @@ export function Config() {
 
   const salvarCredencial = async () => {
     if (!empresaAtiva || !clientSecret) return;
-    await api.updateCredencial(empresaAtiva.id, clientId, clientSecret);
+    setOauthMsg(null);
+    setOauthOk(null);
+    const res = await api.updateCredencial(
+      empresaAtiva.id,
+      clientId.trim(),
+      clientSecret.trim()
+    );
+    setClientId(res.clientId);
     setClientSecret("");
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
+    if (res.oauth?.tested) {
+      setOauthOk(res.oauth.ok);
+      setOauthMsg(
+        res.oauth.ok
+          ? `Conexão com a Receita OK. Token válido por ~${Math.round((res.oauth.expiresInSec ?? 0) / 60)} min.`
+          : (res.oauth.error ?? "Token recusado.")
+      );
+    }
+  };
+
+  const testarOAuth = async () => {
+    if (!empresaAtiva) return;
+    setTestandoOAuth(true);
+    setOauthMsg(null);
+    setOauthOk(null);
+    try {
+      const r = await api.validarCredencialOAuth(empresaAtiva.id);
+      setOauthOk(true);
+      setOauthMsg(
+        `Token obtido com sucesso. Validade aproximada: ${Math.round(r.expiresInSec / 60)} min.`
+      );
+    } catch (e) {
+      setOauthOk(false);
+      setOauthMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setTestandoOAuth(false);
+    }
   };
 
   const enviarCertificado = async () => {
@@ -123,9 +160,32 @@ export function Config() {
                 />
               </Field>
             </div>
+            {oauthMsg && (
+              <Alert
+                tone={oauthOk ? "success" : "error"}
+                title="Teste OAuth (Receita Integra)"
+              >
+                {oauthMsg}
+              </Alert>
+            )}
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <Button onClick={salvarCredencial} disabled={!clientSecret}>
                 Salvar credenciais
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={testarOAuth}
+                disabled={testandoOAuth}
+              >
+                {testandoOAuth ? (
+                  <span className="inline-flex items-center gap-2">
+                    <Spinner className="size-4 border-2" />
+                    Testando…
+                  </span>
+                ) : (
+                  "Testar token OAuth"
+                )}
               </Button>
               {autoCapable && (
                 <Button variant="secondary" onClick={regenerarAuto} disabled={regenLoading}>
