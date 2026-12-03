@@ -353,6 +353,29 @@ export async function registerRoutes(app: FastifyInstance) {
     );
 
     api.get<{ Params: { id: string } }>(
+      "/empresas/:id/dados-cbs",
+      async (req) => {
+        await assertEmpresaAccess(req, req.params.id);
+        return repo.listDadosCbsAtual(req.params.id);
+      }
+    );
+
+    api.get<{ Params: { id: string; tipoApi: string } }>(
+      "/empresas/:id/dados-cbs/:tipoApi",
+      async (req) => {
+        await assertEmpresaAccess(req, req.params.id);
+        const row = await repo.getDadosCbsAtual(
+          req.params.id,
+          req.params.tipoApi
+        );
+        if (!row) {
+          return { data: null, updatedAt: null, tiquete: null, geradoEm: null };
+        }
+        return row;
+      }
+    );
+
+    api.get<{ Params: { id: string } }>(
       "/empresas/:id/solicitacoes",
       async (req) => {
         await assertEmpresaAccess(req, req.params.id);
@@ -476,6 +499,13 @@ export async function registerRoutes(app: FastifyInstance) {
             tiquete: result.tiquete,
           });
           await repo.saveSnapshot(solId, result.data);
+          await repo.upsertDadosCbsAtual(
+            empresaId,
+            body.tipoApi,
+            solId,
+            result.data,
+            result.tiquete
+          );
           await auditForRequest(req, "consulta_concluida", {
             empresaId,
             tipoApi: body.tipoApi,

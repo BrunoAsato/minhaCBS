@@ -206,17 +206,90 @@ export async function updateSolicitacao(
   );
 }
 
+function extrairMetaRetornoRf(data: unknown): { geradoEm: string | null; tiquete: string | null } {
+  if (!data || typeof data !== "object") {
+    return { geradoEm: null, tiquete: null };
+  }
+  const o = data as { geradoEm?: string; tiqueteSolicitacao?: string };
+  return {
+    geradoEm: o.geradoEm?.trim() ? o.geradoEm : null,
+    tiquete: o.tiqueteSolicitacao?.trim() ? o.tiqueteSolicitacao : null,
+  };
+}
+
 export async function saveSnapshot(solicitacaoId: string, data: unknown) {
   const id = randomUUID();
-  const gerado =
-    data && typeof data === "object" && "geradoEm" in data
-      ? (data as { geradoEm?: string }).geradoEm
-      : null;
+  const { geradoEm } = extrairMetaRetornoRf(data);
   await query(
     `INSERT INTO apuracao_snapshot (id, solicitacao_id, gerado_em, json_blob)
      VALUES ($1, $2, $3::timestamptz, $4::jsonb)`,
-    [id, solicitacaoId, gerado ?? null, JSON.stringify(data)]
+    [id, solicitacaoId, geradoEm, JSON.stringify(data)]
   );
+}
+
+/** Persiste/atualiza o último JSON oficial da RF por empresa e tipo de API. */
+export async function upsertDadosCbsAtual(
+  empresaId: string,
+  tipoApi: string,
+  solicitacaoId: string,
+  data: unknown,
+  tiqueteConsulta?: string | null
+) {
+  const { geradoEm, tiquete: tiqueteJson } = extrairMetaRetornoRf(data);
+  const tiquete = tiqueteConsulta ?? tiqueteJson;
+  await query(
+    `INSERT INTO dados_cbs_atual (
+       empresa_id, tipo_api, solicitacao_id, tiquete, gerado_em, json_blob, updated_at
+     )
+     VALUES ($1, $2, $3, $4, $5::timestamptz, $6::jsonb, NOW())
+     ON CONFLICT (empresa_id, tipo_api) DO UPDATE SET
+       solicitacao_id = EXCLUDED.solicitacao_id,
+       tiquete = COALESCE(EXCLUDED.tiquete, dados_cbs_atual.tiquete),
+       gerado_em = COALESCE(EXCLUDED.gerado_em, dados_cbs_atual.gerado_em),
+       json_blob = EXCLUDED.json_blob,
+       updated_at = NOW()`,
+  [
+    empresaId,
+    tipoApi,
+    solicitacaoId,
+    tiquete,
+    geradoEm,
+    JSON.stringify(data),
+  ]
+  );
+}
+
+export async function getDadosCbsAtual(empresaId: string, tipoApi: string) {
+  const r = await query(
+    `SELECT solicitacao_id, tiquete, gerado_em, json_blob, updated_at
+     FROM dados_cbs_atual WHERE empresa_id = $1 AND tipo_api = $2`,
+    [empresaId, tipoApi]
+  );
+  const row = r.rows[0];
+  if (!row) return null;
+  return {
+    solicitacaoId: row.solicitacao_id as string | null,
+    tiquete: row.tiquete as string | null,
+    geradoEm: row.gerado_em,
+    data: row.json_blob,
+    updatedAt: row.updated_at,
+  };
+}
+
+export async function listDadosCbsAtual(empresaId: string) {
+  const r = await query(
+    `SELECT tipo_api, solicitacao_id, tiquete, gerado_em, json_blob, updated_at
+     FROM dados_cbs_atual WHERE empresa_id = $1 ORDER BY tipo_api`,
+    [empresaId]
+  );
+  return r.rows.map((row) => ({
+    tipoApi: row.tipo_api as string,
+    solicitacaoId: row.solicitacao_id as string | null,
+    tiquete: row.tiquete as string | null,
+    geradoEm: row.gerado_em,
+    data: row.json_blob,
+    updatedAt: row.updated_at,
+  }));
 }
 
 export async function listSolicitacoes(empresaId: string) {

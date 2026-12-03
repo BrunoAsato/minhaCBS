@@ -22,6 +22,7 @@ export function ConsultaPanel({
   const [data, setData] = useState<unknown>(null);
   const [tiquete, setTiquete] = useState<string | null>(null);
   const [cooldownSec, setCooldownSec] = useState(0);
+  const [persistidoEm, setPersistidoEm] = useState<string | null>(null);
 
   useEffect(() => {
     if (cooldownSec <= 0) return;
@@ -43,8 +44,18 @@ export function ConsultaPanel({
     setQuota(QUOTA_LIMIT_PER_DAY - count);
   };
 
+  const carregarPersistido = async () => {
+    const row = await api.getDadosCbsAtual(empresaId, tipoApi);
+    if (row.data != null) {
+      setData(row.data);
+      if (row.tiquete) setTiquete(row.tiquete);
+      setPersistidoEm(formatRfInstant(row.geradoEm ?? row.updatedAt));
+    }
+  };
+
   useEffect(() => {
     refreshQuota().catch(console.error);
+    carregarPersistido().catch(console.error);
   }, [empresaId, tipoApi]);
 
   const consultar = async () => {
@@ -55,6 +66,8 @@ export function ConsultaPanel({
       const res = await api.iniciarConsulta(empresaId, tipoApi);
       setTiquete(res.tiquete);
       setData(res.data);
+      const gerado = (res.data as { geradoEm?: string } | null)?.geradoEm;
+      setPersistidoEm(formatRfInstant(gerado ?? new Date().toISOString()));
       await refreshQuota();
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
@@ -73,7 +86,11 @@ export function ConsultaPanel({
       <PageHeader
         eyebrow="Consulta"
         title={titulo}
-        description="Dados oficiais da Receita Federal. O processamento pode levar alguns minutos; a resposta aparece abaixo quando concluída."
+        description={
+          persistidoEm
+            ? `Dados oficiais da Receita Federal. Última gravação no servidor: ${persistidoEm}. Nova consulta substitui este retorno.`
+            : "Dados oficiais da Receita Federal. O processamento pode levar alguns minutos; a resposta é gravada no servidor ao concluir."
+        }
       >
         <Card className="min-w-[180px]">
           <p className="text-xs text-muted">Cota hoje</p>
@@ -159,11 +176,23 @@ export function ConsultaPanel({
       ) : !loading ? (
         <Card subtitle="Sem dados na tela">
           <p className="text-sm text-muted">
-            Use <strong className="text-fg">Atualizar apuração</strong> para carregar o
-            retorno mais recente. Consultas anteriores ficam em Solicitações.
+            Use <strong className="text-fg">Atualizar apuração</strong> para buscar na RF e
+            atualizar o que está salvo no servidor. Histórico em Solicitações.
           </p>
         </Card>
       ) : null}
     </section>
   );
+}
+
+function formatRfInstant(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  try {
+    return new Intl.DateTimeFormat("pt-BR", {
+      dateStyle: "short",
+      timeStyle: "short",
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
 }

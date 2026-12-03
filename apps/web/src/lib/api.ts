@@ -270,6 +270,14 @@ export const api = {
     }),
   getQuotas: (empresaId: string) =>
     request<QuotaInfo[]>(`/api/empresas/${empresaId}/quotas`),
+  getDadosCbsAtual: (empresaId: string, tipoApi: string) =>
+    request<{
+      data: unknown;
+      updatedAt: string | null;
+      tiquete: string | null;
+      geradoEm: string | null;
+      solicitacaoId?: string | null;
+    }>(`/api/empresas/${empresaId}/dados-cbs/${encodeURIComponent(tipoApi)}`),
   iniciarConsulta: (empresaId: string, tipoApi: string) =>
     request<{ solicitacaoId: string; tiquete: string; data: unknown }>(
       `/api/empresas/${empresaId}/consultas`,
