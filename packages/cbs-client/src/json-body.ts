@@ -1,3 +1,5 @@
+import { erroRespostaNaoJson } from "./rf-response.js";
+
 /**
  * Lê corpo HTTP como JSON, tolerando BOM, JSON duplo (string) e prefixos inválidos
  * antes do objeto/array (comportamento observado em alguns downloads da RF).
@@ -45,10 +47,26 @@ export function parseJsonText(text: string): unknown {
   }
 }
 
-export async function readJsonResponse(res: Response): Promise<unknown> {
+export async function readJsonResponse(
+  res: Response,
+  contexto?: string
+): Promise<unknown> {
   if (typeof res.text === "function") {
     const text = await res.text();
-    return parseJsonText(text);
+    if (!text.trim()) {
+      if (!res.ok) throw erroRespostaNaoJson(res.status, text, contexto);
+      return null;
+    }
+    try {
+      return parseJsonText(text);
+    } catch (parseErr) {
+      const looksJson =
+        text.trimStart().startsWith("{") || text.trimStart().startsWith("[");
+      if (!res.ok || !looksJson) {
+        throw erroRespostaNaoJson(res.status, text, contexto);
+      }
+      throw parseErr;
+    }
   }
   return res.json();
 }

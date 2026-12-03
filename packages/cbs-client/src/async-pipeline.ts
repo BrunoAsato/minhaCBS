@@ -33,13 +33,14 @@ export async function abrirSolicitacao(
     headers: {
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
+      Accept: "application/json",
     },
     body: JSON.stringify({ urlRetorno: "" }),
   };
 
   for (let tentativa = 1; tentativa <= ABERTURA_429_MAX_TENTATIVAS; tentativa++) {
     const res = await fetchFn(url, init);
-    const body = (await readJsonResponse(res)) as SolicitacaoAbertura;
+    const body = (await readJsonResponse(res, tipo)) as SolicitacaoAbertura;
     if (res.status === 429) {
       if (tentativa < ABERTURA_429_MAX_TENTATIVAS) {
         await sleep(retryAfterMs(res, 30));
