@@ -17,6 +17,10 @@ export function Config() {
   const [oauthMsg, setOauthMsg] = useState<string | null>(null);
   const [oauthOk, setOauthOk] = useState<boolean | null>(null);
   const [testandoOAuth, setTestandoOAuth] = useState(false);
+  const [verificandoApis, setVerificandoApis] = useState(false);
+  const [apisCobertura, setApisCobertura] = useState<
+    Array<{ tipo: string; disponivel: boolean; detalhe?: string }> | null
+  >(null);
 
   useEffect(() => {
     if (empresaAtiva) {
@@ -58,6 +62,22 @@ export function Config() {
           ? `Conexão com a Receita OK. Token válido por ~${Math.round((res.oauth.expiresInSec ?? 0) / 60)} min.`
           : (res.oauth.error ?? "Token recusado.")
       );
+    }
+  };
+
+  const verificarApis = async () => {
+    if (!empresaAtiva) return;
+    setVerificandoApis(true);
+    setApisCobertura(null);
+    try {
+      const r = await api.verificarApisCredencial(empresaAtiva.id);
+      setApisCobertura(r.resultados);
+    } catch (e) {
+      setApisCobertura([]);
+      setOauthOk(false);
+      setOauthMsg(e instanceof Error ? e.message : String(e));
+    } finally {
+      setVerificandoApis(false);
     }
   };
 
@@ -147,6 +167,13 @@ export function Config() {
               Você pode atualizar <code>client_id</code>/<code>client_secret</code> manualmente
               ou, com certificado guardado no servidor, regenerar pelo portal automaticamente.
             </Alert>
+            <Alert tone="warn" title="Pagamentos e Recolhimentos">
+              Se Créditos/Débitos funcionam mas Pagamentos retorna <strong>404</strong>, a
+              credencial atual provavelmente foi gerada só para parte das APIs. No{" "}
+              <strong>Receita Integra</strong>, ao criar credencial, marque todas as APIs da{" "}
+              <strong>Apuração Assistida CBS</strong> (Pagamentos e Recolhimentos incluídos).
+              Depois salve o novo par aqui.
+            </Alert>
             <div className="mt-4 space-y-4">
               <Field label="client_id" htmlFor="cfgClientId">
                 <Input
@@ -167,6 +194,29 @@ export function Config() {
                 />
               </Field>
             </div>
+            {apisCobertura && apisCobertura.length > 0 && (
+              <Alert tone="info" title="Cobertura das APIs (teste na Receita)">
+                <ul className="mt-2 list-inside list-disc space-y-1 text-sm">
+                  {apisCobertura.map((a) => (
+                    <li key={a.tipo}>
+                      <span className="font-mono">{a.tipo}</span>:{" "}
+                      {a.disponivel ? (
+                        <span className="text-emerald-400">liberada</span>
+                      ) : (
+                        <span className="text-amber-300">
+                          indisponível
+                          {a.detalhe ? ` — ${a.detalhe}` : ""}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-xs text-muted">
+                  APIs liberadas com HTTP 201 podem ter aberto uma solicitação na RF (cota
+                  diária).
+                </p>
+              </Alert>
+            )}
             {oauthMsg && (
               <Alert
                 tone={oauthOk ? "success" : "error"}
@@ -192,6 +242,21 @@ export function Config() {
                   </span>
                 ) : (
                   "Testar token OAuth"
+                )}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={verificarApis}
+                disabled={verificandoApis}
+              >
+                {verificandoApis ? (
+                  <span className="inline-flex items-center gap-2">
+                    <Spinner className="size-4 border-2" />
+                    Verificando APIs…
+                  </span>
+                ) : (
+                  "Verificar APIs CBS"
                 )}
               </Button>
               {autoCapable && (

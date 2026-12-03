@@ -254,6 +254,20 @@ export const api = {
       `/api/empresas/${empresaId}/credencial/validar`,
       { method: "POST" }
     ),
+  verificarApisCredencial: (empresaId: string) =>
+    request<{
+      cnpjBase: string;
+      aviso: string;
+      resultados: Array<{
+        tipo: string;
+        httpStatus: number;
+        disponivel: boolean;
+        detalhe?: string;
+      }>;
+    }>(`/api/empresas/${empresaId}/credencial/verificar-apis`, {
+      method: "POST",
+      body: JSON.stringify({}),
+    }),
   getQuotas: (empresaId: string) =>
     request<QuotaInfo[]>(`/api/empresas/${empresaId}/quotas`),
   iniciarConsulta: (empresaId: string, tipoApi: string) =>

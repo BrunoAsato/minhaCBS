@@ -29,6 +29,40 @@ function formatBrDate(d: Date) {
   return `${dd}/${mm}/${yyyy}`;
 }
 
+/** Marca explicitamente APIs da Apuração CBS (incl. Pagamentos e Recolhimentos). */
+async function marcarApisApuracaoCbs(page: Page) {
+  const patterns = [
+    /pagamentos?\s*(cbs)?/i,
+    /recolhimentos?\s*(cbs)?/i,
+    /créditos?\s*(cbs)?/i,
+    /creditos?\s*(cbs)?/i,
+    /débitos?\s*(cbs)?/i,
+    /debitos?\s*(cbs)?/i,
+    /apuração\s*assistida/i,
+    /apuracao\s*assistida/i,
+  ];
+  for (const re of patterns) {
+    const byRole = page.getByRole("checkbox", { name: re });
+    const n = await byRole.count();
+    for (let i = 0; i < n; i++) {
+      const cb = byRole.nth(i);
+      if (!(await cb.isChecked().catch(() => false))) {
+        await cb.check({ force: true }).catch(() => {});
+      }
+    }
+    const label = page.getByText(re).first();
+    if (await label.isVisible().catch(() => false)) {
+      const near = label.locator("xpath=ancestor::label[1]//input[@type='checkbox']");
+      if (await near.count()) {
+        const cb = near.first();
+        if (!(await cb.isChecked().catch(() => false))) {
+          await cb.check({ force: true }).catch(() => {});
+        }
+      }
+    }
+  }
+}
+
 async function tryClick(page: Page, patterns: RegExp[]) {
   for (const re of patterns) {
     const loc = page.getByRole("button", { name: re }).first();
@@ -105,6 +139,8 @@ async function fluxoPortal(
   await servico.click();
 
   await tryClick(page, [/gerar token/i, /nova credencial/i, /gerar credencial/i]);
+
+  await marcarApisApuracaoCbs(page);
 
   const nome = page.getByLabel(/nome/i).first();
   if (await nome.isVisible().catch(() => false)) {

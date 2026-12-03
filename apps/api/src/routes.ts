@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { ApiTipo } from "@minhacbs/cbs-client";
+import { sondarApisCbs } from "@minhacbs/cbs-client";
 import { podeConsultar } from "@minhacbs/cbs-client";
 import { config } from "./config.js";
 import * as repo from "./services/repository.js";
@@ -222,6 +223,42 @@ export async function registerRoutes(app: FastifyInstance) {
           clientId: creds.clientId,
           oauth,
         });
+      }
+    );
+
+    api.post<{ Params: { id: string } }>(
+      "/empresas/:id/credencial/verificar-apis",
+      async (req) => {
+        await assertEmpresaAccess(req, req.params.id);
+        const empresaId = req.params.id;
+        const meta = await repo.getCredencialMeta(empresaId);
+        const secret = await repo.getClientSecret(empresaId);
+        const token = await getBearerToken(empresaId, meta.clientId, secret);
+        const cnpjBase = await repo.getEmpresaCnpjBase(empresaId);
+        const body = (req.body ?? {}) as { tipos?: string[] };
+        const filtro = (body.tipos ?? [
+          "creditos",
+          "debitos",
+          "pagamentos",
+          "recolhimentos",
+        ]) as import("@minhacbs/cbs-client").ApiTipo[];
+        const resultados = await sondarApisCbs(cnpjBase, token, filtro);
+        await auditForRequest(req, "credencial_verificar_apis", {
+          empresaId,
+          resultados: resultados.map(
+            (r: { tipo: string; disponivel: boolean; httpStatus: number }) => ({
+              tipo: r.tipo,
+              disponivel: r.disponivel,
+              httpStatus: r.httpStatus,
+            })
+          ),
+        });
+        return {
+          cnpjBase,
+          aviso:
+            "APIs disponíveis podem ter aberto solicitação na RF (cota 4/dia) ao retornar HTTP 201.",
+          resultados,
+        };
       }
     );
 

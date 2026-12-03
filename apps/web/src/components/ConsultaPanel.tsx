@@ -116,9 +116,15 @@ export function ConsultaPanel({
             <Alert
               tone="error"
               title={
-                /Receita Federal|HTTP 429/i.test(error)
+                /HTTP 429|limitou temporariamente/i.test(error)
                   ? "Limite temporário da Receita Federal"
-                  : "Falha na consulta"
+                  : /HTTP 404|page not found|não inclui essa API|não liberada/i.test(
+                        error
+                      )
+                    ? "API não disponível na credencial"
+                    : /Receita Federal/i.test(error)
+                      ? "Falha na Receita Federal"
+                      : "Falha na consulta"
               }
             >
               {error}
