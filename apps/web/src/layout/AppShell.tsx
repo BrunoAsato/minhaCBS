@@ -156,13 +156,16 @@ export function AppShell() {
             Gestão da plataforma
           </NavLink>
         )}
-        <div className="mt-4 hidden border-t border-line pt-4 md:block">
-          <p className="truncate text-xs text-muted" title={user?.email}>
+        <div className="mt-4 border-t border-line pt-4">
+          <p
+            className="truncate text-xs text-muted hidden md:block"
+            title={user?.email}
+          >
             {user?.email}
           </p>
           <button
             type="button"
-            className="mt-2 text-xs font-semibold text-brand-300 hover:text-brand-200"
+            className="mt-0 text-xs font-semibold text-brand-300 hover:text-brand-200 md:mt-2"
             onClick={() => void logout()}
           >
             Sair

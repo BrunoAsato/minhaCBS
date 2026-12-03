@@ -50,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api.logout();
     } catch (e) {
       console.error(e);
+      throw e;
     }
     setUser(null);
     localStorage.removeItem("minhacbs.empresaId");
