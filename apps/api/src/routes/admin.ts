@@ -8,6 +8,7 @@ import {
   listEmpresasPlatform,
   platformStatsExtended,
 } from "../services/admin-platform.js";
+import { listClienteFeedback } from "../services/repository.js";
 import {
   adminLinkOrphanEmpresa,
   adminResetUserPassword,
@@ -44,6 +45,12 @@ export function registerAdminRoutes(app: FastifyInstance) {
         const q = req.query as { limit?: string };
         const limit = q.limit ? Number(q.limit) : 80;
         return listAuditoria(Number.isFinite(limit) ? limit : 80);
+      });
+
+      admin.get("/feedback", async (req) => {
+        const q = req.query as { limit?: string };
+        const limit = q.limit ? Number(q.limit) : 100;
+        return listClienteFeedback(Number.isFinite(limit) ? limit : 100);
       });
 
       admin.get("/empresas", async () => listEmpresasPlatform());

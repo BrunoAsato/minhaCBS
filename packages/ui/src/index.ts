@@ -21,4 +21,5 @@ export {
   IconQuota,
   IconLock,
   IconSpark,
+  IconFeedback,
 } from "./brand/NavIcons.js";

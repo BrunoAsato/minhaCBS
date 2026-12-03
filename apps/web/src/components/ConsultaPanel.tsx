@@ -151,7 +151,7 @@ export function ConsultaPanel({
               <Link to="/solicitacoes" className="font-semibold text-brand-400 hover:text-gold-400">
                 Solicitações
               </Link>
-              . Administradores podem ver o log em Gestão → Auditoria.
+              .
             </p>
           </div>
         )}

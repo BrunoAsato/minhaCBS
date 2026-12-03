@@ -567,6 +567,56 @@ export async function registerRoutes(app: FastifyInstance) {
       }
     );
 
+    api.post("/feedback", {
+      config: { rateLimit: { max: 12, timeWindow: "1 hour" } },
+    }, async (req) => {
+      const body = req.body as {
+        tipo?: string;
+        mensagem?: string;
+        contatoResposta?: string;
+        empresaId?: string;
+      };
+      const tipoRaw = (body.tipo ?? "").trim().toLowerCase();
+      const tipos: Array<"sugestao" | "elogio" | "reclamacao"> = [
+        "sugestao",
+        "elogio",
+        "reclamacao",
+      ];
+      if (!tipos.includes(tipoRaw as (typeof tipos)[number])) {
+        throw new HttpError(400, "Escolha o tipo: sugestão, elogio ou reclamação.");
+      }
+      const mensagem = (body.mensagem ?? "").trim();
+      if (mensagem.length < 10) {
+        throw new HttpError(400, "Descreva com pelo menos 10 caracteres.");
+      }
+      if (mensagem.length > 4000) {
+        throw new HttpError(400, "Mensagem muito longa (máx. 4000 caracteres).");
+      }
+      const contato = (body.contatoResposta ?? "").trim().slice(0, 200) || null;
+      let empresaId: string | null = null;
+      if (body.empresaId?.trim()) {
+        const eid = assertUuid(body.empresaId.trim(), "Empresa");
+        await assertEmpresaAccess(req, eid);
+        empresaId = eid;
+      }
+      const tipo = tipoRaw as "sugestao" | "elogio" | "reclamacao";
+      const saved = await repo.insertClienteFeedback({
+        userId: req.sessionUser!.id,
+        empresaId,
+        tipo,
+        mensagem,
+        contatoResposta: contato,
+      });
+      await auditForRequest(req, "cliente_feedback", {
+        feedbackId: saved.id,
+        tipo,
+        empresaId,
+        mensagemPreview: mensagem.slice(0, 240),
+        contatoResposta: contato ?? undefined,
+      });
+      return { ok: true, id: saved.id };
+    });
+
     api.post<{ Params: { id: string } }>("/empresas/:id/darf", async (req) => {
       await assertEmpresaAccess(req, req.params.id);
       const body = req.body as {

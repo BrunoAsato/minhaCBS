@@ -84,6 +84,19 @@ export type AuthUser = {
   isPlatformAdmin: boolean;
 };
 
+export type ClienteFeedbackTipo = "sugestao" | "elogio" | "reclamacao";
+
+export type ClienteFeedbackItem = {
+  id: string;
+  tipo: ClienteFeedbackTipo;
+  mensagem: string;
+  contatoResposta: string | null;
+  createdAt: string;
+  userEmail: string;
+  empresaRazao: string | null;
+  empresaCnpj: string | null;
+};
+
 export type AdminClientesResponse = {
   clientes: Array<{
     id: string;
@@ -145,6 +158,18 @@ export const api = {
       cookieSecure: boolean;
       publicUrl: string;
     }>("/api/admin/sistema"),
+  enviarFeedback: (input: {
+    tipo: ClienteFeedbackTipo;
+    mensagem: string;
+    contatoResposta?: string;
+    empresaId?: string;
+  }) =>
+    request<{ ok: boolean; id: string }>("/api/feedback", {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
+  adminFeedback: (limit = 100) =>
+    request<ClienteFeedbackItem[]>(`/api/admin/feedback?limit=${limit}`),
   adminAuditoria: (limit = 80) =>
     request<
       Array<{

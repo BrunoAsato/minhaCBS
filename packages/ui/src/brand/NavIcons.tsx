@@ -125,3 +125,12 @@ export function IconSpark(props: IconProps) {
     </IconBase>
   );
 }
+
+export function IconFeedback(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M5 6.5h14a1.5 1.5 0 0 1 1.5 1.5v7A1.5 1.5 0 0 1 18 16.5H9.2L5.5 19.2V16.5H5a1.5 1.5 0 0 1-1.5-1.5V8A1.5 1.5 0 0 1 5 6.5Z" />
+      <path d="M8.5 10.5h3.5M8.5 13h7" />
+    </IconBase>
+  );
+}

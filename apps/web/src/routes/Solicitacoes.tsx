@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { Badge, Card, PageHeader } from "@minhacbs/ui";
 import { useEmpresa } from "../context/EmpresaContext";
 import { api } from "../lib/api";
@@ -73,7 +72,7 @@ export function Solicitacoes() {
                     )}
                     {(s.status === "ERRO" || s.status === "EXPIRADA") && (
                       <span className="text-red-300">
-                        {s.mensagem ?? "Erro sem detalhe — veja auditoria em Admin."}
+                        {s.mensagem ?? "Erro sem mensagem detalhada da Receita."}
                       </span>
                     )}
                     {s.codigoErro && s.status !== "CONCLUIDA" && (
@@ -102,17 +101,12 @@ export function Solicitacoes() {
             </p>
           )}
         </div>
-        <p className="mt-4 text-xs text-muted">
-          ID interno para suporte:{" "}
-          <code className="text-fg/70">
-            {items[0]?.id?.slice(0, 8) ?? "—"}…
-          </code>{" "}
-          (primeira linha). Administradores veem o log completo em{" "}
-          <Link to="/admin" className="text-brand-400 hover:text-gold-400">
-            Gestão → Auditoria
-          </Link>
-          .
-        </p>
+        {items.length > 0 && (
+          <p className="mt-4 text-xs text-muted">
+            Referência desta lista (suporte):{" "}
+            <code className="text-fg/70">{items[0]!.id.slice(0, 8)}…</code>
+          </p>
+        )}
       </Card>
     </div>
   );

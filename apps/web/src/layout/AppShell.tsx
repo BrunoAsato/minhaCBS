@@ -11,6 +11,7 @@ import {
   IconPayments,
   IconRequests,
   IconSettings,
+  IconFeedback,
   Spinner,
 } from "@minhacbs/ui";
 import { useAuth } from "../context/AuthContext";
@@ -29,6 +30,7 @@ const nav: Array<{
   { to: "/recolhimentos", label: "Recolhimentos", icon: IconCollections },
   { to: "/solicitacoes", label: "Solicitações", icon: IconRequests },
   { to: "/darf", label: "DARF", icon: IconDarf },
+  { to: "/contato", label: "Contato", icon: IconFeedback },
   { to: "/config", label: "Configurações", icon: IconSettings },
 ];
 

@@ -19,6 +19,7 @@ import { Recolhimentos } from "./routes/Recolhimentos";
 import { Solicitacoes } from "./routes/Solicitacoes";
 import { Darf } from "./routes/Darf";
 import { Config } from "./routes/Config";
+import { Contato } from "./routes/Contato";
 
 const queryClient = new QueryClient();
 
@@ -66,6 +67,7 @@ export default function App() {
                     <Route path="/solicitacoes" element={<Solicitacoes />} />
                     <Route path="/darf" element={<Darf />} />
                     <Route path="/config" element={<Config />} />
+                    <Route path="/contato" element={<Contato />} />
                   </Route>
                 </Route>
               </Route>

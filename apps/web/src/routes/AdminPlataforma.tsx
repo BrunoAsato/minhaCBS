@@ -10,14 +10,20 @@ import {
   PageHeader,
   Spinner,
 } from "@minhacbs/ui";
-import { api, type AdminClientesResponse } from "../lib/api";
+import { api, type AdminClientesResponse, type ClienteFeedbackItem } from "../lib/api";
 import { maskCnpjBase } from "../lib/format";
 import {
   describeAuditoriaMetadata,
   labelAuditoriaAcao,
 } from "../lib/audit-labels";
 
-type Tab = "visao" | "clientes" | "empresas" | "auditoria" | "sistema";
+type Tab = "visao" | "clientes" | "empresas" | "auditoria" | "ouvidoria" | "sistema";
+
+const FEEDBACK_TIPO: Record<string, string> = {
+  sugestao: "Sugestão",
+  elogio: "Elogio",
+  reclamacao: "Reclamação",
+};
 
 export function AdminPlataforma() {
   const [tab, setTab] = useState<Tab>("visao");
@@ -26,6 +32,7 @@ export function AdminPlataforma() {
   const [sistema, setSistema] = useState<Awaited<ReturnType<typeof api.adminSistema>> | null>(null);
   const [empresas, setEmpresas] = useState<Awaited<ReturnType<typeof api.adminEmpresas>>>([]);
   const [auditoria, setAuditoria] = useState<Awaited<ReturnType<typeof api.adminAuditoria>>>([]);
+  const [feedback, setFeedback] = useState<ClienteFeedbackItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -43,18 +50,20 @@ export function AdminPlataforma() {
   };
 
   const reload = useCallback(async () => {
-    const [c, r, s, e, a] = await Promise.all([
+    const [c, r, s, e, a, f] = await Promise.all([
       api.adminClientes(),
       api.adminResumo(),
       api.adminSistema(),
       api.adminEmpresas(),
       api.adminAuditoria(100),
+      api.adminFeedback(120),
     ]);
     setData(c);
     setResumo(r);
     setSistema(s);
     setEmpresas(e);
     setAuditoria(a);
+    setFeedback(f);
     const v: Record<string, string> = {};
     for (const o of c.empresasSemDono) {
       v[o.id] = c.clientes[0]?.id ?? "";
@@ -149,6 +158,7 @@ export function AdminPlataforma() {
     { id: "clientes", label: "Clientes" },
     { id: "empresas", label: "Empresas" },
     { id: "auditoria", label: "Auditoria" },
+    { id: "ouvidoria", label: "Ouvidoria" },
     { id: "sistema", label: "Sistema" },
   ];
 
@@ -428,6 +438,53 @@ export function AdminPlataforma() {
               </tbody>
             </table>
           </div>
+        </Card>
+      )}
+
+      {tab === "ouvidoria" && (
+        <Card title="Mensagens dos clientes" subtitle="Sugestões, elogios e reclamações enviadas na área Contato">
+          {feedback.length === 0 ? (
+            <p className="text-sm text-muted">Nenhuma mensagem ainda.</p>
+          ) : (
+            <div className="max-h-[28rem] space-y-4 overflow-y-auto">
+              {feedback.map((row) => (
+                <article
+                  key={row.id}
+                  className="rounded-xl border border-line/60 bg-ink/40 px-4 py-3 text-sm"
+                >
+                  <header className="mb-2 flex flex-wrap items-center gap-2">
+                    <Badge
+                      tone={
+                        row.tipo === "reclamacao"
+                          ? "err"
+                          : row.tipo === "elogio"
+                            ? "ok"
+                            : "default"
+                      }
+                    >
+                      {FEEDBACK_TIPO[row.tipo] ?? row.tipo}
+                    </Badge>
+                    <span className="text-xs text-muted tabular-nums">
+                      {new Date(row.createdAt).toLocaleString("pt-BR")}
+                    </span>
+                    <span className="text-xs text-muted">· {row.userEmail}</span>
+                    {row.empresaRazao && (
+                      <span className="text-xs text-muted">
+                        · {row.empresaRazao}
+                        {row.empresaCnpj ? ` (${row.empresaCnpj})` : ""}
+                      </span>
+                    )}
+                  </header>
+                  <p className="whitespace-pre-wrap text-fg/90">{row.mensagem}</p>
+                  {row.contatoResposta && (
+                    <p className="mt-2 text-xs text-muted">
+                      Contacto para resposta: <span className="text-fg">{row.contatoResposta}</span>
+                    </p>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
         </Card>
       )}
 

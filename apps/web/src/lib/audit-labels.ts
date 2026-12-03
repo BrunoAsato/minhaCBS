@@ -20,6 +20,7 @@ const ACAO_LABELS: Record<string, string> = {
   darf_erro: "DARF com erro",
   oauth_validacao_ok: "Token OAuth obtido (teste)",
   oauth_validacao_falha: "Falha ao testar token OAuth",
+  cliente_feedback: "Mensagem do cliente (ouvidoria)",
 };
 
 export function labelAuditoriaAcao(acao: string): string {
@@ -34,7 +35,15 @@ export function describeAuditoriaMetadata(
   const parts: string[] = [];
 
   const tipo = (meta.tipoApi ?? meta.tipo) as string | undefined;
-  if (tipo) parts.push(`API ${tipo}`);
+  if (tipo) {
+    parts.push(
+      tipo === "sugestao" || tipo === "elogio" || tipo === "reclamacao"
+        ? tipo
+        : `API ${tipo}`
+    );
+  }
+
+  if (typeof meta.mensagemPreview === "string") parts.push(meta.mensagemPreview);
 
   if (typeof meta.email === "string") parts.push(meta.email);
 

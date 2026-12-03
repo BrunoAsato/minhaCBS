@@ -431,4 +431,54 @@ export async function getEmpresaCnpjBase(empresaId: string): Promise<string> {
   return r.rows[0].cnpj_base;
 }
 
+export type ClienteFeedbackTipo = "sugestao" | "elogio" | "reclamacao";
+
+export async function insertClienteFeedback(input: {
+  userId: string;
+  empresaId: string | null;
+  tipo: ClienteFeedbackTipo;
+  mensagem: string;
+  contatoResposta?: string | null;
+}) {
+  const id = randomUUID();
+  await query(
+    `INSERT INTO cliente_feedback (id, user_id, empresa_id, tipo, mensagem, contato_resposta)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [
+      id,
+      input.userId,
+      input.empresaId,
+      input.tipo,
+      input.mensagem,
+      input.contatoResposta ?? null,
+    ]
+  );
+  return { id, createdAt: new Date().toISOString() };
+}
+
+export async function listClienteFeedback(limit = 100) {
+  const capped = Math.min(Math.max(limit, 1), 200);
+  const r = await query(
+    `SELECT f.id, f.tipo, f.mensagem, f.contato_resposta, f.created_at,
+            u.email AS user_email,
+            e.razao_social AS empresa_razao, e.cnpj_base AS empresa_cnpj
+     FROM cliente_feedback f
+     INNER JOIN app_user u ON u.id = f.user_id
+     LEFT JOIN empresa e ON e.id = f.empresa_id
+     ORDER BY f.created_at DESC
+     LIMIT $1`,
+    [capped]
+  );
+  return r.rows.map((row) => ({
+    id: row.id,
+    tipo: row.tipo,
+    mensagem: row.mensagem,
+    contatoResposta: row.contato_resposta,
+    createdAt: row.created_at,
+    userEmail: row.user_email,
+    empresaRazao: row.empresa_razao,
+    empresaCnpj: row.empresa_cnpj,
+  }));
+}
+
 export { hojeLocal };
