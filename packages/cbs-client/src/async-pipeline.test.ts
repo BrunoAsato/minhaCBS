@@ -47,6 +47,39 @@ describe("async-pipeline", () => {
     expect(res.situacao).toBe("CONCLUIDA");
   });
 
+  it("abrirSolicitacao re-tenta após 429", async () => {
+    let calls = 0;
+    const fetchFn = vi.fn().mockImplementation(async () => {
+      calls += 1;
+      if (calls === 1) {
+        return {
+          ok: false,
+          status: 429,
+          headers: { get: () => "1" },
+          json: async () => ({}),
+        };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ tiqueteSolicitacao: "t.retry" }),
+      };
+    });
+
+    vi.useFakeTimers();
+    const p = abrirSolicitacao(
+      "creditos",
+      "12345678",
+      "token",
+      fetchFn as unknown as typeof fetch
+    );
+    await vi.runAllTimersAsync();
+    const res = await p;
+    vi.useRealTimers();
+    expect(res.tiqueteSolicitacao).toBe("t.retry");
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
   it("consultarSituacao propaga erro", async () => {
     const fetchFn = vi.fn().mockResolvedValue({
       ok: false,

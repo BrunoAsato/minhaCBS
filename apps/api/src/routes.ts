@@ -9,6 +9,7 @@ import {
   getBearerToken,
   invalidateTokenCache,
   probeOAuthToken,
+  assertIntervaloConsulta,
 } from "./services/orchestrator.js";
 import { normalizeRfCredentials } from "@minhacbs/cbs-client";
 import { HttpError } from "./http-errors.js";
@@ -383,6 +384,8 @@ export async function registerRoutes(app: FastifyInstance) {
           });
           throw new Error(msg);
         }
+
+        assertIntervaloConsulta(empresaId);
 
         const meta = await repo.getCredencialMeta(empresaId);
         const secret = await repo.getClientSecret(empresaId);

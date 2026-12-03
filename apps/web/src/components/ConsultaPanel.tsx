@@ -21,6 +21,16 @@ export function ConsultaPanel({
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<unknown>(null);
   const [tiquete, setTiquete] = useState<string | null>(null);
+  const [cooldownSec, setCooldownSec] = useState(0);
+
+  useEffect(() => {
+    if (cooldownSec <= 0) return;
+    const t = window.setInterval(
+      () => setCooldownSec((s) => Math.max(0, s - 1)),
+      1000
+    );
+    return () => window.clearInterval(t);
+  }, [cooldownSec]);
 
   const refreshQuota = async () => {
     const q = await api.getQuotas(empresaId);
@@ -47,7 +57,12 @@ export function ConsultaPanel({
       setData(res.data);
       await refreshQuota();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      const msg = e instanceof Error ? e.message : String(e);
+      setError(msg);
+      if (/429|limitou temporariamente|entre consultas à Receita/i.test(msg)) {
+        const m = msg.match(/Aguarde (\d+)s/);
+        setCooldownSec(m ? parseInt(m[1], 10) : 90);
+      }
     } finally {
       setLoading(false);
     }
@@ -70,12 +85,17 @@ export function ConsultaPanel({
 
       <Card>
         <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={consultar} disabled={loading || quota === 0}>
+          <Button
+            onClick={consultar}
+            disabled={loading || quota === 0 || cooldownSec > 0}
+          >
             {loading ? (
               <span className="inline-flex items-center gap-2">
                 <Spinner className="size-4 border-2" />
                 Consultando RF…
               </span>
+            ) : cooldownSec > 0 ? (
+              `Aguarde ${cooldownSec}s…`
             ) : (
               "Atualizar apuração"
             )}
@@ -93,7 +113,14 @@ export function ConsultaPanel({
         )}
         {error && (
           <div className="mt-3 space-y-2">
-            <Alert tone="error" title="Falha na consulta">
+            <Alert
+              tone="error"
+              title={
+                /Receita Federal|HTTP 429/i.test(error)
+                  ? "Limite temporário da Receita Federal"
+                  : "Falha na consulta"
+              }
+            >
               {error}
             </Alert>
             <p className="text-xs text-muted">

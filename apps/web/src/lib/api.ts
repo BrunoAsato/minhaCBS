@@ -46,12 +46,16 @@ async function request<T>(
     }
   }
   if (!res.ok) {
-    throw new Error(
+    const serverMsg =
       (data.message as string | undefined) ??
-        (data.error as string | undefined) ??
-        (res.status === 429
-          ? "Muitas requisições em sequência. Aguarde cerca de 1 minuto e tente novamente."
-          : `HTTP ${res.status}`)
+      (data.error as string | undefined);
+    if (serverMsg) {
+      throw new Error(serverMsg);
+    }
+    throw new Error(
+      res.status === 429
+        ? "Muitas requisições em sequência. Aguarde cerca de 1 minuto e tente novamente."
+        : `HTTP ${res.status}`
     );
   }
   return data as T;

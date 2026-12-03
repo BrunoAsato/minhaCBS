@@ -13,8 +13,23 @@ import {
 
 const tokenByEmpresa = new Map<string, TokenCache>();
 const tokenFetchTimes = new Map<string, number[]>();
+const lastConsultaByEmpresa = new Map<string, number>();
 const RF_TOKEN_MAX_PER_HOUR = 2;
 const HOUR_MS = 60 * 60 * 1000;
+/** Evita rajadas na API assíncrona da RF (HTTP 429 na abertura). */
+export const MIN_GAP_ENTRE_CONSULTAS_MS = 60_000;
+
+export function assertIntervaloConsulta(empresaId: string): void {
+  const last = lastConsultaByEmpresa.get(empresaId);
+  const now = Date.now();
+  if (last != null && now - last < MIN_GAP_ENTRE_CONSULTAS_MS) {
+    const waitSec = Math.ceil((MIN_GAP_ENTRE_CONSULTAS_MS - (now - last)) / 1000);
+    throw new Error(
+      `Aguarde ${waitSec}s entre consultas à Receita Federal para evitar bloqueio temporário (HTTP 429).`
+    );
+  }
+  lastConsultaByEmpresa.set(empresaId, now);
+}
 
 export function invalidateTokenCache(empresaId: string) {
   tokenByEmpresa.delete(empresaId);
