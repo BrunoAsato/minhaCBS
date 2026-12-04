@@ -48,7 +48,9 @@ export const config = {
     .toLowerCase() === "true",
   corsOrigins: corsOrigins(),
   registrationOpen:
-    (process.env.REGISTRATION_OPEN ?? "true").toLowerCase() !== "false",
+    (
+      process.env.REGISTRATION_OPEN ?? (isProduction ? "false" : "true")
+    ).toLowerCase() !== "false",
   trustProxy: (process.env.TRUST_PROXY ?? "true").toLowerCase() !== "false",
   platformAdminEmails: (process.env.PLATFORM_ADMIN_EMAILS ?? "")
     .split(",")
@@ -58,5 +60,7 @@ export const config = {
   webDist: existsSync(webDist) ? webDist : defaultWeb,
   /** Geração automática de credenciais RF (Playwright no servidor). */
   rfAutoCredentials:
-    (process.env.RF_AUTO_CREDENTIALS ?? "true").toLowerCase() !== "false",
+    (
+      process.env.RF_AUTO_CREDENTIALS ?? (isProduction ? "false" : "true")
+    ).toLowerCase() !== "false",
 };

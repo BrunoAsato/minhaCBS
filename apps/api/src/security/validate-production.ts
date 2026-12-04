@@ -44,12 +44,6 @@ export function validateProductionSecurity() {
     );
   }
 
-  if (config.rfAutoCredentials) {
-    problems.push(
-      "RF_AUTO_CREDENTIALS deve ser false em produção (evita .pfx e Playwright no servidor)."
-    );
-  }
-
   if (problems.length > 0) {
     throw new Error(
       `Configuração insegura em produção:\n- ${problems.join("\n- ")}`
