@@ -77,7 +77,8 @@ export async function createUser(
 }
 
 export async function registerUser(email: string, password: string) {
-  return createUser(email, password, { allowPlatformAdmin: true });
+  // Admin da plataforma só é concedido no login, se o e-mail estiver em PLATFORM_ADMIN_EMAILS.
+  return createUser(email, password, { allowPlatformAdmin: false });
 }
 
 export async function loginUser(

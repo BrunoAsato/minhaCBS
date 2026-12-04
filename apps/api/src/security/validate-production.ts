@@ -38,6 +38,18 @@ export function validateProductionSecurity() {
     problems.push("CORS_ORIGINS deve definir a origem do site (ex.: PUBLIC_URL).");
   }
 
+  if (config.registrationOpen) {
+    problems.push(
+      "REGISTRATION_OPEN deve ser false em produção (clientes criados só pelo admin)."
+    );
+  }
+
+  if (config.rfAutoCredentials) {
+    problems.push(
+      "RF_AUTO_CREDENTIALS deve ser false em produção (evita .pfx e Playwright no servidor)."
+    );
+  }
+
   if (problems.length > 0) {
     throw new Error(
       `Configuração insegura em produção:\n- ${problems.join("\n- ")}`

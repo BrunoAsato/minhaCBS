@@ -33,6 +33,7 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-https://minhacbs.com.br}
       PLATFORM_ADMIN_EMAILS: ${PLATFORM_ADMIN_EMAILS}
       REGISTRATION_OPEN: ${REGISTRATION_OPEN:-false}
+      RF_AUTO_CREDENTIALS: ${RF_AUTO_CREDENTIALS:-false}
       PUBLIC_URL: https://minhacbs.com.br
       PORT: 3000
       HOST: 0.0.0.0

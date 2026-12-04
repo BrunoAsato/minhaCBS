@@ -427,7 +427,7 @@ export async function registerRoutes(app: FastifyInstance) {
 
     api.post<{ Params: { id: string } }>(
       "/empresas/:id/consultas",
-      { config: { rateLimit: false } },
+      { config: { rateLimit: { max: 24, timeWindow: "1 hour" } } },
       async (req) => {
         await assertEmpresaAccess(req, req.params.id);
         const body = req.body as { tipoApi: string };
